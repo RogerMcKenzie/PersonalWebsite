@@ -8,7 +8,6 @@ const YOUTUBE='https://www.youtube.com/@RogerMcKenzie1';
 const RESUME='https://docs.google.com/document/d/15JX0X1Reny-b6ptbkC4ADLikTLXrJYg3';
 const svg=d=>`<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const ICON={
- menu:svg('<path d="M4 7h16M4 12h16M4 17h16"/>'),
  copy:svg('<rect x="9" y="9" width="11" height="12" rx="2"/><path d="M15 6V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h1"/>'),
  check:svg('<path d="m4 12 5 5L20 6"/>'),
  out:svg('<path d="M7 17 17 7M9 7h8v8"/>'),
@@ -90,8 +89,7 @@ const menuPreviews={
 
 function homeView(){
  return `<div class="lcd-live" data-image-loading><img class="lcd-feed" src="assets/profile.jpg" srcset="assets/profile-1080.webp 1080w, assets/profile.jpg 1512w" sizes="(max-width:1000px) 360px, 100vw" alt="Roger McKenzie" width="1512" height="1375" fetchpriority="high"><span class="lcd-status lcd-shadow" aria-hidden="true"><span class="lcd-rec"></span><span class="lcd-batt"><b></b></span></span><div class="lcd-focus" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-  <div class="lcd-who lcd-shadow"><h1>Roger McKenzie</h1><p>Software developer and content creator</p></div>
-  <button class="lcd-menu-btn" data-open-menu aria-haspopup="true">${ICON.menu}Menu</button></div>`;
+  <div class="lcd-who lcd-shadow"><h1>Roger McKenzie</h1><p>Software developer and content creator</p></div></div>`;
 }
 
 function projectImage(item){

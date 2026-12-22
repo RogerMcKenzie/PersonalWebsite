@@ -66,9 +66,6 @@
 .camera-v2 .lcd-who { position:absolute; left:20px; bottom:22px; }
 .camera-v2 .lcd-who h1 { font-size:36px; line-height:1.05; font-weight:650; font-stretch:85%; }
 .camera-v2 .lcd-who p { font-size:16px; margin-top:4px; }
-.camera-v2 .lcd-menu-btn { position:absolute; right:20px; bottom:24px; display:flex; align-items:center; gap:8px; min-height:44px; background:var(--lcd-ink); color:var(--lcd-bg); padding:11px 18px; border-radius:6px; font-stretch:75%; font-weight:650; font-size:15px; transition:transform .12s var(--lcd-out); }
-.camera-v2 .lcd-menu-btn:active { transform:scale(.97); }
-.camera-v2 .lcd-menu-btn svg { width:16px; height:16px; }
 @keyframes focus-in { from { transform:scale(1.3); } }
 @keyframes focus-lock { to { border-color:#3ddc68; } }
 @media (prefers-reduced-motion:reduce) {
@@ -87,12 +84,10 @@
   .js .camera-v2 .lcd[data-nav=on] .lcd-nav { padding:0 var(--space-2); justify-content:space-between; }
   .camera-v2 .lcd-nav button { padding-inline:var(--space-1); font-size:var(--small); font-stretch:94%; }
   .camera-v2 .lcd-nav button[aria-current=page]::after { left:var(--space-1); right:var(--space-1); }
-  .camera-v2 .lcd-who p { max-width:calc(100% - 96px); }
-  .camera-v2 .lcd-menu-btn { right:12px; bottom:12px; padding:10px 12px; font-size:14px; }
   .camera-v2 .lcd .lcd-cta { font-size:var(--small); padding-inline:var(--space-3); }
 }
 @container portrait (max-width:480px) {
-  .camera-v2 .lcd-who { left:12px; bottom:12px; }
+  .camera-v2 .lcd-who { left:12px; right:12px; bottom:12px; }
   .camera-v2 .lcd-who h1 { font-size:clamp(20px,8cqw,28px); }
   .camera-v2 .lcd-who p { font-size:14px; }
 }
@@ -100,7 +95,6 @@
   .camera-v2 .lcd-who { bottom:6px; }
   .camera-v2 .lcd-who h1 { font-size:20px; }
   .camera-v2 .lcd-who p { font-size:13px; line-height:1.2; margin-top:2px; }
-  .camera-v2 .lcd-menu-btn { bottom:6px; }
   .camera-v2 .lcd-feed { object-position:50% 46%; }
   .camera-v2 .lcd-focus { top:19%; }
 }
