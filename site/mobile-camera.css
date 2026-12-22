@@ -1,5 +1,5 @@
 /* Keep the model optional. Reading the portfolio only needs the portrait shell. */
-.mobile-explore,.inspect-header,.inspect-panel { display:none; }
+.mobile-explore,.inspect-header,.inspect-hint { display:none; }
 @media (max-width:1000px) {
   .camera-v2 .mobile-explore {
     position:absolute; left:63%; top:83%; transform:translate(-50%,-50%);
@@ -14,21 +14,21 @@
   .camera-v2 :is(.mobile-camera-entering,.mobile-camera-settling) .mobile-explore,
   .camera-v2 .camera:not([data-sd-state=idle]) .mobile-explore,
   .camera-v2 .inspecting .mobile-explore { display:none; }
-  .camera-v2 :is(.mobile-explore,.inspect-header,.inspect-panel) svg {
+  .camera-v2 :is(.mobile-explore,.inspect-header,.inspect-hint) svg {
     width:21px; height:21px; stroke-width:1.75; flex:none;
   }
   html.camera-inspection,html.camera-inspection body { overflow:hidden; }
   .camera-inspection .skip { display:none; }
   .camera-v2 .stage.inspecting {
     position:fixed; inset:0; width:100%; height:100dvh; min-height:0; transform:none;
-    background:var(--ground); color:#191919; overflow:hidden auto; overscroll-behavior:contain;
+    background:var(--ground); color:#191919; overflow:hidden; overscroll-behavior:none; touch-action:none; user-select:none; -webkit-user-select:none;
     padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right))
             max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
-    display:grid; grid-template-rows:auto minmax(185px,1fr) auto; grid-template-columns:minmax(0,1fr);
+    display:grid; grid-template-rows:auto minmax(0,1fr) auto; grid-template-columns:minmax(0,1fr);
     justify-items:center; align-items:center; isolation:isolate;
   }
   .camera-v2 .inspecting .camera {
-    margin:0; width:min(100%,580px); aspect-ratio:16/9; touch-action:none; user-select:none;
+    margin:0; width:min(100%,620px,105dvh); height:min(100%,100vw,640px); aspect-ratio:auto; touch-action:none; user-select:none;
     isolation:isolate; -webkit-user-select:none;
   }
   .camera-v2 .inspecting .camera :is(.camera-shell,.screen-bezel,.controls,.mobile-camera-intro,.sd-see-underside) { display:none; }
@@ -47,53 +47,23 @@
     background:center / contain no-repeat url('assets/camera/zv-e10-rear.webp');
   }
   .camera-v2 .inspecting:not(.inspect-live) .camera-3d-canvas { display:none; }
-  .camera-v2 .inspecting .inspect-header,.camera-v2 .inspecting .inspect-panel {
+  .camera-v2 .inspecting .inspect-header,.camera-v2 .inspecting .inspect-hint {
     position:relative; z-index:2; width:100%; max-width:560px; font-weight:550;
   }
   .camera-v2 .inspecting .inspect-header { display:flex; justify-content:space-between; }
-  .camera-v2 .inspecting .inspect-panel { display:grid; gap:12px; align-self:start; }
-  .camera-v2 :is(.inspect-header,.inspect-panel) :is(button,a) {
-    font:inherit; color:inherit; border:0; background:none;
-    min-width:44px; min-height:44px; padding:4px; display:inline-flex;
-    justify-content:center; align-items:center; gap:6px; text-align:center;
-    touch-action:manipulation; cursor:pointer; text-underline-offset:4px;
+  .camera-v2 .inspecting .inspect-hint {
+    display:block; text-align:center; margin:0; padding:12px 0; font-size:15px; font-weight:500;
   }
-  .camera-v2 :is(.inspect-header,.inspect-panel) :is(button,a):active { transform:scale(.97); }
-  .camera-v2 :is(.inspect-header,.inspect-panel) :is(button,a):focus-visible { outline:2px solid var(--lcd-red); }
-  .camera-v2 .inspect-panel :is(.inspect-orbit,.inspect-faces,.inspect-tools,.inspect-links) {
-    display:flex; align-items:center; justify-content:space-around; flex-wrap:wrap;
+  .camera-v2 .inspect-header button {
+    font:inherit; color:inherit; border:0; background:none; min-height:44px; padding:4px;
+    display:inline-flex; align-items:center; gap:6px; cursor:pointer; touch-action:manipulation;
   }
-  .camera-v2 .inspect-panel :is(.inspect-orbit,.inspect-faces) { font-size:16px; }
-  .camera-v2 .inspect-panel .inspect-tools { font-size:15px; min-height:88px; align-content:start; }
-  .camera-v2 .inspect-panel .inspect-links { width:100%; }
-  .camera-v2 .inspect-panel [aria-pressed=true],.camera-v2 .inspect-panel [aria-expanded=true] {
-    text-decoration:underline 2px var(--lcd-red); text-underline-offset:6px;
-  }
-  .camera-v2 .inspect-panel [data-tilt][aria-pressed=true] svg { transform:rotate(180deg); }
-  .camera-v2 .inspect-panel [role=status] {
-    min-height:24px; text-align:center; margin:0; font-size:15px; font-weight:500;
-  }
-  .camera-v2 .inspect-panel button:disabled { color:#565656; }
-  .camera-v2 .inspect-panel :is([data-in],[data-out]) { touch-action:none; -webkit-user-select:none; }
-  .camera-v2 .inspecting:not(.inspect-live):not(.inspect-failed) .inspect-panel {
-    position:absolute; top:45%; left:50%; transform:translateX(-50%);
-  }
-  .camera-v2 .inspecting:not(.inspect-live):not(.inspect-failed) .inspect-panel > div { display:none; }
-}
-@media (orientation:landscape) and (max-width:1000px) {
-  .camera-v2 .stage.inspecting {
-    grid-template-columns:minmax(0,1fr) minmax(284px,39%); grid-template-rows:auto minmax(186px,1fr);
-  }
-  .camera-v2 .inspecting .inspect-header { grid-column:1/-1; max-width:none; }
-  .camera-v2 .inspecting .inspect-panel { align-self:center; gap:3px; background:var(--ground); }
-  .camera-v2 .inspecting .camera { width:min(100%,115svh); }
-}
-@media(max-width:359px), (orientation:landscape) and (max-width:800px) {
-  .camera-v2 .inspect-panel :is(.inspect-orbit,.inspect-faces,.inspect-tools) { font-size:14px; }
+  .camera-v2 .inspect-header button:active { transform:scale(.97); }
+  .camera-v2 .inspect-header button:focus-visible { outline:2px solid var(--lcd-red); }
 }
 @media(prefers-reduced-motion:reduce) {
   .camera-v2 .mobile-explore:active { transform:translate(-50%,-50%); }
-  .camera-v2 :is(.inspect-header,.inspect-panel) :is(button,a):active { transform:none; }
+  .camera-v2 :is(.inspect-header,.inspect-hint) :is(button,a):active { transform:none; }
 }
 
 @media (max-width:1000px) and (prefers-reduced-motion:no-preference) {

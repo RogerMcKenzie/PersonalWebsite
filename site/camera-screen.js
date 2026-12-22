@@ -160,6 +160,56 @@ export function attachCameraInterface(THREE, { model, view, camera, canvas, fram
     return record;
   }
 
-  return { resize, setEnabled, update, blocksScreenEvent, addControl,
+  // Mobile uses the projected hardware positions even when its HTML controls are hidden.
+  function controlAt(clientX, clientY) {
+    const rect = camera.getBoundingClientRect();
+    const x = clientX - rect.left, y = clientY - rect.top;
+    pointer.set((2*x/width - 1)/overscan, (1 - 2*y/height)/overscan);
+    raycaster.setFromCamera(pointer, view);
+    const hit = raycaster.intersectObjects(rayMeshes, false)[0]?.object;
+    if (hit?.parent?.name === 'Battery_door_hinge' || /^(Battery_.*door|Latch_)/.test(hit?.name)) {
+      return camera.querySelector('.sd-see-underside');
+    }
+    if (hit === display && camera.classList.contains('screen-flipped')) return camera.querySelector('.cx-flip');
+    const covers = camera.querySelectorAll('.cx-door');
+    if (hit?.name === 'Port_Door_Mic') return covers[0];
+    if (hit?.name === 'Port_Door') return covers[1];
+    let best = null, distance = Infinity;
+    for (const r of records) {
+      const el = r.element;
+      if (el === screen || el.inert || el.closest('[inert]')) continue;
+      const matrix = new DOMMatrix(el.style.transform);
+      const center = matrix.transformPoint({x:r.width/2, y:r.height/2});
+      const dx = x - center.x, dy = y - center.y;
+      let target = el;
+      let d = Math.hypot(dx,dy);
+      if (el.matches('.dial')) {
+        const local = matrix.inverse().transformPoint({x,y});
+        const u = local.x/r.width - .5, v = local.y/r.height - .5;
+        const radius = Math.hypot(u,v);
+        if (radius > .58) continue;
+        const index = (Math.round(Math.atan2(v,u)*2/Math.PI)+4)%4;
+        target = el.querySelector('.dial-' + (radius < .2 ? 'center' : ['right','bottom','left','top'][index]));
+        d = 0;
+      } else if (hit === r.node || (el.matches('.cx-movie') && hit?.name === 'Movie_Ring')) {
+        return el;
+      } else if (el.matches('.cx-door') && el.getAttribute('aria-expanded') === 'true') {
+        // Let individual ports win over their open cover.
+        d += 12;
+      }
+      if (d >= distance || d > 22) continue;
+      // A front-facing control can still be behind the lens or the flipped LCD.
+      pointer.set((2*center.x/width - 1)/overscan, (1 - 2*center.y/height)/overscan);
+      raycaster.setFromCamera(pointer, view);
+      const nearest = raycaster.intersectObjects(rayMeshes, false)[0];
+      point.set(0, r.face, 0).applyMatrix4(r.node.matrixWorld);
+      if (!el.matches('.cx-flip') && nearest && nearest.distance + .006 < raycaster.ray.origin.distanceTo(point)) continue;
+      best = target;
+      distance = d;
+    }
+    return best;
+  }
+
+  return { resize, setEnabled, update, blocksScreenEvent, addControl, controlAt,
     dispose() { setEnabled(false); display.material = originalMaterial; aperture.dispose(); } };
 }

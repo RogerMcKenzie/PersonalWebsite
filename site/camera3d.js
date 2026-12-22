@@ -1,6 +1,6 @@
 import { cardTravel, restPose } from './sd-card-motion.js?v=flight-1';
-import { createMobileCamera } from './mobile-camera.js?v=touch-2';
-import { attachCameraExtras } from './camera-extras.js?v=touch-2';
+import { createMobileCamera } from './mobile-camera.js?v=touch-orbit-1';
+import { attachCameraExtras } from './camera-extras.js?v=touch-orbit-1';
 
 // Live 3D camera body, loaded on demand on small screens.
 //
@@ -77,7 +77,7 @@ async function start({ intro }) {
   const [THREE, { GLTFLoader }, { attachCameraInterface }] = await Promise.all([
     import('three'),
     import('three/addons/loaders/GLTFLoader.js'),
-    import('./camera-screen.js?v=sd-inline-2'),
+    import('./camera-screen.js?v=touch-orbit-1'),
   ]);
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
@@ -269,9 +269,9 @@ async function start({ intro }) {
     const r = camera.getBoundingClientRect();
     if (!r.width || !r.height) return;
     // Leave room for the extended lens when tilted on a small screen.
-    const framing = mobile.open ? 1.23 : 1;
+    const framing = mobile.open && r.width > r.height ? 1.23 : 1;
     view.right = FRAME.width * OVERSCAN * framing / 2;
-    view.top = FRAME.height * OVERSCAN * framing / 2;
+    view.top = mobile.open ? view.right * r.height / r.width : FRAME.height * OVERSCAN / 2;
     view.left = -view.right;
     view.bottom = -view.top;
     view.updateProjectionMatrix();
@@ -389,7 +389,7 @@ async function start({ intro }) {
   // into the pose chosen with the arrows (the rear view unless one was used).
   let dragging = null;
   camera.addEventListener('pointerdown', e => {
-    if (e.button !== 0 || introAnim || sdPose || !useModel() ||
+    if (e.button !== 0 || introAnim || sdPose || !DESKTOP.matches ||
         e.target.closest('.screen-bezel, .controls, .camera-reading-view, .camera-explore, .camera-extras, .sd-see-underside, .sd-hatch-controls, .mobile-explore')) return;
     e.preventDefault();
     dragging = { x: e.clientX, y: e.clientY, yaw: turn.targetYaw, pitch: turn.targetPitch, id: e.pointerId };
@@ -516,13 +516,17 @@ async function start({ intro }) {
     introAnim = { start: performance.now(), duration: 1120, yaw: Math.PI * 0.78, pitch: 0.28 };
   }
   endBoot();
-  mobile.connect({ resize, readingPose, extras, turnButton, tiltButton, homeButton,
-    showFace(face) {
-      if (camera.classList.contains('screen-flipped')) extras?.flipRear.click();
-      rest.yaw = face === 'side' ? Math.PI / 2 : 0;
-      rest.pitch = face === 'top' ? TILT : 0;
-      goTo();
-    }
+  mobile.connect({ resize, readingPose, controlAt: surfaces.controlAt,
+    resetView() {
+      readingPose();
+      this.rotate(2.55, -.28);
+    },
+    rotate(yaw, pitch) {
+      turn.yaw = turn.targetYaw = rest.yaw = (rest.yaw + yaw) % (2 * Math.PI);
+      turn.pitch = turn.targetPitch = rest.pitch = clamp(rest.pitch + pitch, -Math.PI/2, Math.PI/2);
+      request();
+    },
+    zoom(factor) { extras?.scaleZoom(factor); }
   });
   request();
 }

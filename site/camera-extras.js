@@ -358,7 +358,12 @@ export function attachCameraExtras(THREE, { model, pivot, view, camera, surfaces
     tick(0, true);
   }
 
-  return { tick, reset, resetZoom, home, away, hint, element: box,
+  function scaleZoom(factor) {
+    state.zoom = state.zoomTarget = clamp(state.zoom * factor, ZOOM_MIN, ZOOM_MAX);
+    request();
+  }
+
+  return { tick, scaleZoom, reset, resetZoom, home, away, hint, element: box,
     shutter, record, power, flipRear, doorMic, doorMain, holdZoom };
 }
 
