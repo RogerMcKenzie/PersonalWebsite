@@ -1,5 +1,5 @@
 import { sections, sectionIds, sectionAliases, normaliseSection, browsingLabel } from './sections.js?v=content-names-20261117-1';
-import { activeCard, memoryCards, insertMemoryCard, contentTabs, contentItems, selectedContentIndex, contactIconsHTML, photos, videos, lists, menuPreviews, previewHTML, slideshowView, indexCaption, viewHTML } from './portfolio-views.js?v=portrait-only';
+import { activeCard, memoryCards, insertMemoryCard, contentTabs, contentItems, selectedContentIndex, contactIconsHTML, photos, videos, lists, menuPreviews, previewHTML, slideshowView, indexCaption, viewHTML } from './portfolio-views.js?v=five-projects';
 import { createCardSwap } from './sd-card-swap.js?v=touch-2';
 import { createPhotoZoom } from './photo-zoom.js?v=4';
 import { createMobilePhotoViewer } from './mobile-photo-viewer.js?v=photo-playback-1';
@@ -169,7 +169,7 @@ function applyView(view,{focus=false,hash=true,instant=false}={}){
  const route=view==='photos'?`content/${photoTab}`:view==='projects'?projectRoute():view;
  if(hash&&location.hash!==`#${route}`)history.pushState(photoHistory(),'',`#${route}`);
  document.title=`Roger McKenzie | ${view==='home'?'Software, photography & content':sections[view]}`;
- if(view==='projects')updateProjectLink();
+ if(view==='projects'){updateProjectLink();revealProject();}
  if(focus)display.focus({preventScroll:true});
  if(changed&&!cameraDesktop.matches&&!wheelDrag?.turning)window.scrollTo({top:0,behavior:'instant'});
  watchImages();
@@ -300,6 +300,10 @@ cameraMenu.addEventListener('keydown',e=>{
 });
 
 // ---------------------------------------------------------------- projects
+function revealProject(){
+ const selected=display.querySelector('.lcd-list [aria-current=true],details[data-project][open]');
+ selected?.scrollIntoView({block:'nearest',inline:'nearest',container:'nearest'});
+}
 function selectItem(kind,index,{focus=false}={}){
  pageMotion.cancel();
  const items=lists[kind].items;
@@ -331,6 +335,7 @@ function selectItem(kind,index,{focus=false}={}){
  const preview=list.querySelector('.project-detail');
  const previous=preview.querySelector('.project-photo');
  preview.innerHTML=previewHTML(items[next]);
+ revealProject();
  watchImages();
  if(!reducedMotion.matches){
   // Preserve the outgoing photograph until the new one is ready.
@@ -353,6 +358,7 @@ display.addEventListener('toggle',e=>{
  listIndex.projects=Number(project.dataset.project);
  updateProjectLink();
  display.querySelectorAll('details[data-project]').forEach(other=>{if(other!==project)other.open=false;});
+ revealProject();
 },true);
 display.addEventListener('pointermove',e=>{
  const thumb=e.target.closest('[data-photo],[data-video]');
@@ -456,7 +462,7 @@ function setPhotoMode(mode,{focus=false}={}){
 function photoHistory(){return {cardId:activeCard.id,photoMode,photoTab,photoIndex,videoIndex,allIndex,photoDetail:photoMode!=='index'&&current==='photos'};}
 function watchImages(){
  pageMotion.current.querySelectorAll('.lcd-show-img img,.lcd-live .lcd-feed,.lcd-thumbs img,.project-photo img').forEach(img=>{
-  const host=img.parentElement;
+  const host=img.closest('.project-photo')??img.parentElement;
   const finish=()=>{host.removeAttribute('data-image-loading');host.classList.remove('image-failed');};
   const fail=()=>{finish();host.classList.add('image-failed');};
   if(img.complete){if(img.naturalWidth)finish();else fail();return;}

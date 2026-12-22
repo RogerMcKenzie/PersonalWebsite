@@ -77,6 +77,24 @@ const lists={
     "text": "I built a recipe finder that suggests meals from what’s in your kitchen.",
     "url": "https://jennarecipes.vercel.app",
     "cta": "Try the app"
+  },
+  {
+    "id": "resume-matcher",
+    "name": "ResumeMatcher",
+    "img": "assets/resume-matcher.webp",
+    "alt": "Reviewing a suggested résumé edit in ResumeMatcher",
+    "text": "I added a queue for reviewing résumé edits tailored to each job.",
+    "screenshot": "assets/resume-matcher-desktop.webp",
+    "cta": "View screenshot"
+  },
+  {
+    "id": "shorts-studio",
+    "name": "Shorts Studio",
+    "img": "assets/shorts-studio.webp",
+    "alt": "Shorts Studio showing a video ready for review",
+    "text": "I built a tool that turns a topic into a narrated YouTube Short with captions.",
+    "screenshot": "assets/shorts-studio-desktop.webp",
+    "cta": "View screenshot"
   }
 ]}
 };
@@ -94,12 +112,14 @@ function homeView(){
 
 function projectImage(item){
  return `<div class="project-photo" data-image-loading data-image="${item.id}">
-  <img src="${item.img}" alt="${item.alt}" draggable="false">
+  <picture>${item.screenshot?`<source media="(max-width:1000px)" srcset="${item.screenshot}">`:''}
+   <img src="${item.img}" alt="${item.alt}" draggable="false">
+  </picture>
  </div>`;
 }
 function projectCopy(item){
  return `<div class="project-copy"><p>${item.text}</p>
-  <a class="lcd-cta" href="${item.url}" ${external}>${item.cta}${ICON.out}</a></div>`;
+  <a class="lcd-cta" href="${item.url??item.screenshot}" ${external}>${item.cta}${ICON.out}</a></div>`;
 }
 function previewHTML(item){
  return projectImage(item)+projectCopy(item);

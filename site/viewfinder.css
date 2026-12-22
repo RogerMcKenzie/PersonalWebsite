@@ -113,15 +113,15 @@
   .camera-v2 .lcd .lcd-list {
     padding:0; gap:0;
     grid-template-columns:1fr 1fr;
-    grid-template-rows:1fr auto auto 1fr;
+    grid-template-rows:1fr minmax(0,max-content) max-content 1fr;
     grid-template-areas:"space photo" "list photo" "detail photo" "end photo";
   }
-  .camera-v2 .lcd-list ul { grid-area:list; padding-inline:var(--space-8) var(--space-3); }
+  .camera-v2 .lcd-list ul { grid-area:list; overflow-y:auto; scrollbar-width:thin; padding-inline:var(--space-8) var(--space-3); }
   .camera-v2 .lcd-list li button { font-stretch:92%; font-size:var(--subhead); position:relative; }
   .camera-v2 .lcd-list li button::before { position:absolute; left:calc(-1 * var(--space-4)); }
   .camera-v2 .lcd-list li button[aria-current=true] { font-weight:700; }
   .camera-v2 .lcd-list li button[aria-current=false] { font-weight:450; }
-  .camera-v2 .lcd-list .project-copy { grid-area:detail; padding:var(--space-5) var(--space-6) 0 var(--space-8); gap:var(--space-6); }
+  .camera-v2 .lcd-list .project-copy { grid-area:detail; padding:var(--space-2) var(--space-6) 0 var(--space-8); gap:var(--space-3); }
   .camera-v2 .project-photo { grid-area:photo; }
   .project-photo img { position:absolute; inset:0; }
   .project-photo[data-image=studio-stack] img { object-position:50% 50%; padding:var(--space-4); }
@@ -257,3 +257,6 @@
   .camera-v2 .lcd .mobile-project-detail .project-photo { height:80px; }
 }
 .photo-flight { position:absolute; pointer-events:none; z-index:5; display:block; transform-origin:center; }
+
+.project-photo[data-image=shorts-studio] img { object-position:left top; }
+.project-photo[data-image=resume-matcher] img { object-position:center top; }
