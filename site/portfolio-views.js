@@ -52,23 +52,33 @@ function insertMemoryCard(id){
 const lists={
  projects:{label:sections.projects,items:[
   {
+    "id": "studio-stack",
+    "name": "Studio Stack",
+    "img": "assets/projects/studio-stack-m.webp?v=tour",
+    "alt": "Studio Stack product tour showing equipment booking and QR checkout",
+    "text": "I built the booking backend for UF production crews to reserve gear.",
+    "url": "https://main.dxs0q7vrz4oko.amplifyapp.com/about/product-tour/",
+    "cta": "See the app",
+    "screenshot": "assets/projects/studio-stack-d.webp?v=tour"
+  },
+  {
     "id": "nerve",
     "name": "Nerve",
-    "img": "assets/nerve.webp",
-    "alt": "Nerve UI Kit component categories and documentation",
-    "text": "I built a React library where developers can try components and copy the code.",
+    "img": "assets/projects/nerve-m.webp",
+    "alt": "Nerve UI Kit homepage and component categories",
+    "text": "I built a React library where you can try components and copy the code.",
     "url": "https://rogermckenzie.github.io/Nerve/",
-    "screenshot": "assets/nerve-desktop.webp",
+    "screenshot": "assets/projects/nerve-d.webp",
     "cta": "Open UI Kit"
   },
   {
     "id": "synapse",
     "name": "Synapse",
-    "img": "assets/synapse.webp",
-    "alt": "Synapse prompt library organized by team",
-    "text": "I built a searchable library where teams can fill in and reuse prompts.",
+    "img": "assets/projects/synapse-m.webp",
+    "alt": "Synapse prompt library by department",
+    "text": "I built a prompt library that teams can search, fill in and reuse.",
     "url": "https://rogermckenzie.github.io/Synapse/",
-    "screenshot": "assets/synapse-desktop.webp",
+    "screenshot": "assets/projects/synapse-d.webp",
     "cta": "Browse prompts"
   },
   {
@@ -76,47 +86,39 @@ const lists={
     "name": "Home Server",
     "img": "assets/home-server.webp",
     "alt": "My open OptiPlex with the fan lifted above the motherboard",
-    "text": "I upgraded my Dell server with RAM and drives from a broken laptop.",
+    "text": "I rebuilt a Dell server with memory and drives from a broken laptop.",
     "url": "https://github.com/RogerMcKenzie/home-server",
     "cta": "See the build"
   },
   {
-    "id": "studio-stack",
-    "name": "Studio Stack",
-    "img": "assets/studio-stack.webp",
-    "alt": "Selecting a camera, a light and a microphone in Studio Stack",
-    "text": "I built the backend that lets production crews at UF reserve camera gear.",
-    "url": "https://main.dxs0q7vrz4oko.amplifyapp.com/about/",
-    "cta": "See the app"
-  },
-  {
-    "id": "jennas-recipes",
-    "name": "Jenna’s Recipes",
-    "img": "assets/jennas-recipes.webp",
-    "alt": "Jenna’s Recipes website",
-    "text": "I built a recipe finder that suggests meals from what’s in your kitchen.",
-    "url": "https://jennarecipes.vercel.app",
-    "cta": "Try the app"
-  },
-  {
-    "id": "resume-matcher",
-    "name": "ResumeMatcher",
-    "img": "assets/resume-matcher.webp",
-    "alt": "Reviewing a suggested résumé edit in ResumeMatcher",
-    "text": "I added a queue for reviewing résumé edits tailored to each job.",
+    "id": "rolesahead",
+    "name": "RolesAhead",
+    "img": "assets/projects/rolesahead-m.webp",
+    "alt": "RolesAhead inbox for reviewing tailored résumés",
+    "text": "I added a review queue for résumé edits tailored to each job.",
     "url": "https://rogermckenzie.github.io/ResumeMatcher/",
-    "screenshot": "assets/resume-matcher-desktop.webp",
+    "screenshot": "assets/projects/rolesahead-d.webp",
     "cta": "Try the demo"
   },
   {
     "id": "shorts-studio",
     "name": "Shorts Studio",
-    "img": "assets/shorts-studio.webp",
-    "alt": "Shorts Studio showing a video ready for review",
-    "text": "I built a tool that turns a topic into a narrated YouTube Short with captions.",
+    "img": "assets/projects/shorts-studio-m.webp",
+    "alt": "Shorts Studio overview and review queue",
+    "text": "I built a tool that turns a topic into a narrated Short with captions.",
     "url": "https://rogermckenzie.github.io/ShortsStudio/",
-    "screenshot": "assets/shorts-studio-desktop.webp",
+    "screenshot": "assets/projects/shorts-studio-d.webp",
     "cta": "Try the demo"
+  },
+  {
+    "id": "jennas-recipes",
+    "name": "Jenna’s Recipes",
+    "img": "assets/projects/jennas-recipes-m.webp",
+    "alt": "Jenna’s Recipes homepage and recipe search",
+    "text": "I built a recipe finder that suggests meals from what’s in your kitchen.",
+    "url": "https://jennarecipes.vercel.app",
+    "cta": "Try the app",
+    "screenshot": "assets/projects/jennas-recipes-d.webp"
   }
 ]}
 };
@@ -132,30 +134,36 @@ function homeView(){
   <div class="lcd-who lcd-shadow"><h1>Roger McKenzie</h1><p>Software developer and content creator</p></div></div>`;
 }
 
-function projectImage(item){
- return `<div class="project-photo" data-image-loading data-image="${item.id}">
-  <img src="${item.screenshot??item.img}" alt="${item.alt}" draggable="false">
- </div>`;
-}
-function projectCopy(item){
- return `<div class="project-copy"><p>${item.text}</p>
-  <a class="lcd-cta" href="${item.url??item.screenshot}" ${external}>${item.cta}${ICON.out}</a></div>`;
-}
-function previewHTML(item){
- return projectImage(item)+projectCopy(item);
-}
-function listView(kind,{listIndex,mobile}){
- const {label,items}=lists[kind],index=listIndex[kind];
- if(mobile)return `<section class="mobile-projects mobile-page"><h1 class="lcd-sr">${label}</h1>
-  ${items.map((item,i)=>`<details data-project="${i}" ${i===index?'open':''}>
-    <summary>${item.name}${ICON.expand}</summary>
-    <div class="mobile-project-detail">${previewHTML(item)}</div>
-   </details>`).join('')}
- </section>`;
- return `<section class="lcd-list" data-list="${kind}">
-  <h1 class="lcd-sr">${label}</h1>
-  <ul aria-label="${label}">${items.map((item,i)=>`<li><button data-item="${i}" aria-current="${i===index}">${item.name}</button></li>`).join('')}</ul>
-  <div class="project-detail" aria-live="polite">${previewHTML(items[index])}</div>
+function projectView({listIndex,mobile,projectMenu=false}){
+ const items=lists.projects.items,index=listIndex.projects,item=items[index];
+ const heading='<h1 class="lcd-sr">Projects</h1>';
+ if(projectMenu)return `<section class="showcase picker">${heading}
+  <div class="project-options" aria-label="All projects">${items.map((p,i)=>`
+   <button data-pick="${i}" aria-current="${i===index}">
+    <img data-work="${p.id}" src="${p.screenshot||p.img}" alt="" draggable="false">
+    <span>${p.name}${i===index?ICON.check:''}</span>
+   </button>`).join('')}
+  </div></section>`;
+ const src=mobile?item.img:item.screenshot||item.img;
+ return `<section class="showcase ${!mobile&&!item.screenshot?'project-split':''}" data-work="${item.id}">
+  ${heading}
+  <div class="project-stage">
+   <div class="project-art">
+    <span>Loading image</span>
+    <img src="${src}" alt="${item.alt}" draggable="false" fetchpriority="high">
+   </div>
+   <div class="project-caption">
+    <h2>${item.name}</h2>
+    <p>${item.text}</p>
+    <a class="lcd-cta" href="${item.url}" ${external}>${item.cta}${ICON.out}</a>
+   </div>
+  </div>
+  <div class="project-actions">
+   <button data-project-action="list">${ICON.grid}All projects</button>
+   <button data-project-action="prev" aria-label="Previous project">${ICON.left}</button>
+   <button data-project-action="next" aria-label="Next project">${ICON.right}</button>
+  </div>
+  <span class="lcd-sr" role="status">${item.name}, ${index+1} of ${items.length}</span>
  </section>`;
 }
 function photoPlace(p){return [p.location,p.year].filter(Boolean).join('<br>');}
@@ -248,11 +256,11 @@ function videoView({videoIndex,photoTab}){
 function viewHTML(view,state){
  const {photoMode}=state;
  if(view==='home')return homeView(state);
- if(view==='projects')return listView(view,state);
+ if(view==='projects')return projectView(state);
  if(view==='photos')return photoMode==='index'?indexView(state):photoMode==='play'?videoView(state):slideshowView(state);
  if(view==='resume')return resumeView();
  return contactView();
 }
 
 
-export { activeCard, memoryCards, insertMemoryCard, contentTabs, contentItems, selectedContentIndex, contactProfiles, contactIconsHTML, photos, videos, lists, menuPreviews, previewHTML, slideshowView, indexCaption, viewHTML };
+export { activeCard, memoryCards, insertMemoryCard, contentTabs, contentItems, selectedContentIndex, contactProfiles, contactIconsHTML, photos, videos, lists, menuPreviews, slideshowView, indexCaption, viewHTML };

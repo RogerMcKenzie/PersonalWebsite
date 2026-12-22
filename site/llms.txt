@@ -32,9 +32,9 @@ The website is an interactive camera (a Sony ZV-E10) whose screen shows the site
 - [Nerve](https://rogermckz.dev/#projects/nerve) — I built a React library where developers can try components and copy the code.
 - [Synapse](https://rogermckz.dev/#projects/synapse) — I built a searchable library where teams can fill in and reuse prompts.
 - [Home Server](https://github.com/RogerMcKenzie/home-server) — I reused parts from a broken laptop to give my Dell server 16 GB of RAM and 1 TB of storage.
-- [Studio Stack](https://main.dxs0q7vrz4oko.amplifyapp.com/about/) — I lead development of a gear booking app for student production crews at The Agency at UF.
+- [Studio Stack](https://main.dxs0q7vrz4oko.amplifyapp.com/about/product-tour/) — I lead development of a gear booking app for student production crews at The Agency at UF.
 - [Jenna’s Recipes](https://jennarecipes.vercel.app) — I built a recipe site that suggests meals based on ingredients you already have.
-- [ResumeMatcher](https://rogermckz.dev/#projects/resume-matcher) — I added a queue for reviewing résumé edits tailored to each job.
+- [RolesAhead](https://rogermckz.dev/#projects/rolesahead) — I added a queue for reviewing résumé edits tailored to each job.
 - [Shorts Studio](https://rogermckz.dev/#projects/shorts-studio) — I built a tool that turns a topic into a narrated YouTube Short with captions.
 
 ## Content

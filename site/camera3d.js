@@ -77,7 +77,7 @@ async function start({ intro }) {
   const [THREE, { GLTFLoader }, { attachCameraInterface }] = await Promise.all([
     import('three'),
     import('three/addons/loaders/GLTFLoader.js'),
-    import('./camera-screen.js?v=touch-orbit-1'),
+    import('./camera-screen.js?v=control-rings-1'),
   ]);
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
@@ -176,6 +176,7 @@ async function start({ intro }) {
   let introAnim = null;
   let sdPose = null;
   let sdStart;
+  let highlights;
   const hatchPoint = new THREE.Vector3();
 
   // ---------------------------------------------------------------- render loop (on demand)
@@ -259,6 +260,8 @@ async function start({ intro }) {
       camera.style.setProperty('--sd-anchor-x', `${(hatchPoint.x * OVERSCAN + 1) * 50}%`);
       camera.style.setProperty('--sd-anchor-y', `${(1 - hatchPoint.y * OVERSCAN) * 50}%`);
     }
+    if (mobile.open) highlights ??= surfaces.createHighlights(scene);
+    highlights?.(mobile.open);
     renderer.render(scene, view);
     if (busy) request(); else last = 0;
   }

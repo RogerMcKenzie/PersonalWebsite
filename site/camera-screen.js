@@ -210,6 +210,57 @@ export function attachCameraInterface(THREE, { model, view, camera, canvas, fram
     return best;
   }
 
-  return { resize, setEnabled, update, blocksScreenEvent, addControl, controlAt,
+  // Draw in the same depth buffer as the camera so the lens and body hide
+  // controls on the other side. Keep these meshes outside the hit-test model.
+  function createHighlights(scene) {
+    const group = new THREE.Group();
+    scene.add(group);
+    const ink = new THREE.MeshBasicMaterial({color:0xc8102e, toneMapped:false, depthWrite:false});
+    const shapes = new Map();
+    const marks = [];
+    function ring(node, center, axis, radius, active) {
+      if (!shapes.has(radius)) {
+        shapes.set(radius, new THREE.RingGeometry(radius - .065, radius, 48));
+      }
+      const mesh = new THREE.Mesh(shapes.get(radius), ink);
+      mesh.matrixAutoUpdate = false;
+      const direction = new THREE.Vector3(...axis);
+      const local = new THREE.Matrix4().makeRotationFromQuaternion(
+        new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,0,1), direction)
+      ).setPosition(...center);
+      group.add(mesh);
+      marks.push({mesh, node, direction, local, active});
+    }
+    for (const r of records.slice(1)) {
+      const el = r.element;
+      const sideHinge = el.matches('.cx-flip') && r.node.parent === model.getObjectByName('ZV-E10');
+      const radius = sideHinge ? .27 : el.matches('.dial') ? 1.03 : el.matches('.cx-shutter') ? .51 :
+        el.matches('.cx-zoom') ? .245 : el.matches('.cx-port') ? .34 : .405;
+      const lift = el.matches('.cx-zoom') ? .14 : sideHinge ? 0 : .04;
+      const rear = el.closest('.controls');
+      ring(r.node, [0,r.face + lift,0], [0,1,0], radius, () =>
+        !el.inert && !rear?.inert && el.getAttribute('aria-expanded') !== 'true');
+    }
+    const latch = model.getObjectByName('Latch_slider');
+    if (latch) {
+      latch.geometry.computeBoundingBox();
+      const box = latch.geometry.boundingBox;
+      const p = box.getCenter(new THREE.Vector3());
+      ring(latch, [p.x, box.min.y - .03, p.z], [0,-1,0], .44, () => true);
+    }
+    return show => {
+      group.visible = show;
+      if (!show) return;
+      for (const {mesh,node,direction,local,active} of marks) {
+        mesh.visible = active() && normal.copy(direction).transformDirection(node.matrixWorld).dot(eye) > .33;
+        if (mesh.visible) {
+          mesh.matrix.multiplyMatrices(node.matrixWorld, local);
+          mesh.matrixWorldNeedsUpdate = true;
+        }
+      }
+    };
+  }
+
+  return { resize, setEnabled, update, blocksScreenEvent, addControl, controlAt, createHighlights,
     dispose() { setEnabled(false); display.material = originalMaterial; aperture.dispose(); } };
 }

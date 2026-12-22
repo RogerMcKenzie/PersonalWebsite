@@ -115,12 +115,8 @@ export function createPageMotion(display,reducedMotion){
   if(reducedMotion.matches)return;
   const page=current;
   if(section==='projects'){
-   const project=page.querySelector('.project-detail,details[open] .mobile-project-detail');
-   if(!project)return;
-   animate(project.querySelector('.project-photo'),'project-shutter',[
-    {clipPath:'inset(50% 0 50% 0)'},{clipPath:'inset(0% 0 0% 0)'}
-   ],295,30);
-   animate(project.querySelector('.project-copy'),'project-copy',[{opacity:0},{opacity:1}],220,83);
+   const copy=page.querySelector('.project-caption');
+   if(copy)animate(copy,'project-copy',[{opacity:0},{opacity:1}],180,30);
   }else if(section==='photos'){
    const grid=page.querySelector('.lcd-thumbs');
    if(!grid)return;

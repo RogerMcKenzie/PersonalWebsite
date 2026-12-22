@@ -259,4 +259,4 @@
 .photo-flight { position:absolute; pointer-events:none; z-index:5; display:block; transform-origin:center; }
 
 .project-photo:is([data-image=nerve],[data-image=synapse],[data-image=shorts-studio]) img { object-position:left top; }
-.project-photo[data-image=resume-matcher] img { object-position:center top; }
+.project-photo[data-image=rolesahead] img { object-position:center top; }
