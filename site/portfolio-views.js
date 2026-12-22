@@ -104,8 +104,9 @@ const lists={
     "img": "assets/resume-matcher.webp",
     "alt": "Reviewing a suggested résumé edit in ResumeMatcher",
     "text": "I added a queue for reviewing résumé edits tailored to each job.",
+    "url": "https://rogermckenzie.github.io/ResumeMatcher/",
     "screenshot": "assets/resume-matcher-desktop.webp",
-    "cta": "View screenshot"
+    "cta": "Try the demo"
   },
   {
     "id": "shorts-studio",
@@ -113,8 +114,9 @@ const lists={
     "img": "assets/shorts-studio.webp",
     "alt": "Shorts Studio showing a video ready for review",
     "text": "I built a tool that turns a topic into a narrated YouTube Short with captions.",
+    "url": "https://rogermckenzie.github.io/ShortsStudio/",
     "screenshot": "assets/shorts-studio-desktop.webp",
-    "cta": "View screenshot"
+    "cta": "Try the demo"
   }
 ]}
 };

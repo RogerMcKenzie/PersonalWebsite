@@ -31,7 +31,10 @@ for(const mobile of [false,true]){
  assert.deepEqual(lists.projects.items.map(item=>item.name),['Nerve','Synapse','Home Server','Studio Stack','Jenna’s Recipes','ResumeMatcher','Shorts Studio']);
  assert.equal((html.match(mobile?/<details data-project=/g:/<button data-item=/g)||[]).length,lists.projects.items.length);
 }
-for(const project of lists.projects.items){
+for(const [index,project] of lists.projects.items.entries()){
+ const html=viewHTML('projects',{...base,listIndex:{projects:index}});
+ assert.match(project.url,/^https:\/\//);
+ assert.ok(html.includes('href="'+project.url+'"'));
  for(const src of [project.img,project.screenshot].filter(Boolean))assert.ok(existsSync(new URL("../site/"+src,import.meta.url)),`missing ${src}`);
 }
 for(const photo of memoryCards.flatMap(card=>card.photos)){
