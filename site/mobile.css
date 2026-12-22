@@ -5,8 +5,6 @@
 @media (max-width:1000px) {
   body.camera-v2 {
     --camera-dark:#18181a;
-    --accent:#c8102e;
-    --accent-dark:#c8102e;
     --mobile-gutter:16px;
     --mobile-safe-top:max(4px,env(safe-area-inset-top));
     --mobile-safe-bottom:max(12px,env(safe-area-inset-bottom));
@@ -252,8 +250,7 @@
   .camera-v2 .lcd-status .lcd-batt b { width:18px; height:10px; }
   .camera-v2 .lcd-who { left:12px; right:12px; bottom:16px; }
   .camera-v2 .lcd-who h1 { font-size:clamp(20px,6cqw,28px); }
-  .camera-v2 .lcd-who p { max-width:calc(100% - 92px); font-size:14px; line-height:1.4; }
-  .camera-v2 .lcd-menu-btn { right:12px; bottom:12px; padding:10px 14px; font-size:14px; }
+  .camera-v2 .lcd-who p { text-wrap:balance; font-size:14px; line-height:1.4; }
   .camera-v2[data-camera-view=home] .lcd:not(:has(.lcd-menu:not([hidden]))) .mobile-nav { display:none; }
 
   .camera-v2 .mobile-page { padding:20px var(--mobile-gutter); }
@@ -307,8 +304,7 @@
   .camera-v2 .menu-preview-open { justify-self:start; justify-content:center; min-height:44px; padding:10px 8px; font-size:14px; line-height:1.25; }
   .camera-v2 .lcd-menu .menu-resume-preview { min-height:0; }
   .camera-v2 .mobile-menu-close { position:absolute; right:12px; top:10px; display:grid; place-items:center; width:44px; height:44px; }
-  .camera-v2 .lcd-menu:not([hidden]) { animation:mobile-menu-in 200ms var(--lcd-out); }
-  @keyframes mobile-menu-in { from { opacity:0; transform:scale(.95); transform-origin:100% 100%; } }
+
 
   .camera-v2 .lcd-index { padding:12px 0 8px; }
   .camera-v2 .lcd-view>.view:has(.lcd-index [data-content-index]) { height:100%; }

@@ -29,9 +29,9 @@ The website is an interactive camera (a Sony ZV-E10) whose screen shows the site
 - Frameworks: React, Next.js, Node.js, Fastify, FastAPI, tRPC, Tailwind CSS, Zod
 
 ## Projects
-- [Home Server](https://github.com/RogerMcKenzie/home-server): A home-server build using a Dell OptiPlex. I’m documenting the hardware upgrades and exploring virtual machines, game storage and backups. (Intel Core i3-8100T, 16 GB RAM, 256 GB SATA SSD + 512 GB NVMe SSD).
-- [Studio Stack](https://github.com/The-Agency-at-UF/studiostack): I lead development of a production-grade platform for creative teams, projects and equipment. Originally built for The Agency at UF, it now serves external clients with shared workspaces, role-based access and production workflows. (TypeScript, React, Next.js, AWS Amplify, Cognito, API Gateway, Lambda, Amazon RDS for PostgreSQL, S3, SES, SNS and CloudWatch).
-- [Jenna’s Recipes](https://jennarecipes.vercel.app): A mock client website featuring Jenna’s favorite recipes, Gemini-generated recipes from ingredients and Spoonacular search. It also includes a kitchenware demo store with a shopping cart saved between visits. (React, TypeScript, MUI, Gemini, Spoonacular).
+- [Home Server](https://github.com/RogerMcKenzie/home-server) — I reused parts from a broken laptop to give my Dell server 16 GB of RAM and 1 TB of storage.
+- [Studio Stack](https://main.dxs0q7vrz4oko.amplifyapp.com/about/) — I lead development of a gear booking app for student production crews at The Agency at UF.
+- [Jenna’s Recipes](https://jennarecipes.vercel.app) — I built a recipe site that suggests meals based on ingredients you already have.
 
 ## Content
 - Cathedral sunset, Washington, DC (2026)

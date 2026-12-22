@@ -2,7 +2,7 @@
   /* Registration with the ZV-E10 model rear framing (3d/zv-e10-real/zv_e10_real_web.py layout()). */
   --lcd-left:20.88%; --lcd-top:26.67%; --lcd-width:44.12%; --lcd-height:58.82%;
   --button-dark:#252527;
-  --camera-ink:#ece9e0; --camera-dark:#252622; --hardware-accent:#ff5a60;
+  --camera-ink:#ece9e0; --camera-dark:#252622; --hardware-accent:var(--red);
   --camera-radius:4px; --control-press:120ms;
 }
 .camera-v2 [hidden] { display:none!important; }
@@ -45,7 +45,7 @@
 }
 @media(max-width:1000px) {
  .camera-v2 .camera-ink .dial .control-label { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
- .camera-v2 .camera:not(.camera-ink) .dial { background:linear-gradient(140deg,#343532,#20221f); }
+ .camera-v2 .camera:not(.camera-ink) .dial { background:var(--surface); }
 }
 .camera-v2 .hardware-button { text-decoration:none; cursor:pointer; position:absolute; display:grid; place-items:center; left:var(--x); top:var(--y); width:var(--d); transform:translate(-50%,-50%); min-width:44px; min-height:44px; aspect-ratio:1; padding:0; background:none; border:0; border-radius:50%; color:var(--camera-ink); font-size:clamp(10px,.95vw,14px); font-weight:550; transition:color var(--control-press) linear; }
 .camera-v2 .hardware-menu { --x:72.5%; --y:28.82%; --d:4.41%; }
@@ -209,10 +209,9 @@
  .camera-v2 .camera-embedded.is-dragging { user-select:none; }
  .camera-v2 .camera-embedded .camera-shell { visibility:hidden; }
  .camera-v2 .camera-embedded .camera-3d-canvas { z-index:2; pointer-events:none; filter:none; }
- .camera-v2 .camera-embedded::after { content:''; position:absolute; z-index:0; left:9%; right:9%; top:88%; height:4%; border-radius:50%; background:#28221840; filter:blur(18px); pointer-events:none; }
+ .camera-v2 .camera-embedded::after { content:''; position:absolute; z-index:0; left:9%; right:9%; top:88%; height:4%; border-radius:50%; background:var(--shade); filter:blur(18px); pointer-events:none; }
  .camera-v2 .camera-embedded .screen-bezel { z-index:1; left:0; top:0; transform-origin:0 0; overflow:hidden; border-radius:2px; transition:none; cursor:auto; }
  .camera-v2 .camera-embedded .screen { position:relative; border-radius:2px; box-shadow:inset 0 0 0 1px #0002,inset 0 2px 14px #171c2220; }
- .camera-v2 .camera-embedded .screen::after { content:''; position:absolute; inset:0; border-radius:inherit; pointer-events:none; background:linear-gradient(125deg,#fff 0%,#ffffff20 38%,transparent 56%,#202c420a 100%); opacity:var(--lcd-glare,.025); }
  .camera-v2 .camera-embedded .controls { z-index:3; transition:none; }
  .camera-v2 .camera-embedded :is(.hardware-button,.dial,.browse .round-button) { left:0; top:0; transform-origin:0 0; transition:color var(--control-press) linear; }
  .camera-v2 .camera-embedded .dial { pointer-events:auto; cursor:grab; touch-action:none; user-select:none; }

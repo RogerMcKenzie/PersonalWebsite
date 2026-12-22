@@ -24,13 +24,13 @@ for(const mobile of [false,true]){
   assert.match(viewHTML(id,state),new RegExp(`<h1[^>]*>${sections[id]}</h1>`),`${id}, mobile=${mobile}`);
  }
  const resume=viewHTML('resume',state);
- assert.match(resume,/>Open résumé(?:<svg|<\/a>)/);
+ assert.match(resume,/aria-label="Open résumé in Google Docs"/);
  assert.match(resume,/Download PDF/);
  if(mobile){
   assert.match(resume,/<iframe class="resume-frame"/, 'mobile résumé is shown immediately');
   assert.doesNotMatch(resume,/<details|loading="lazy"|Preview here/, 'no collapsed/lazy preview gate');
-  assert.ok(resume.indexOf('</iframe>')<resume.indexOf('Download PDF'), 'download follows the document');
-  assert.match(resume,/>Download PDF[\s\S]*<\/a><\/div><\/section>$/, 'download is the final action');
+  assert.ok(resume.indexOf("Download PDF")<resume.indexOf("<iframe"), "download is available above the document");
+  assert.match(resume,/export[?]format=pdf">Download PDF/);
  }
  assert.doesNotMatch(viewHTML('contact',state),/>About</,'About is removed from runtime templates');
  assert.match(viewHTML('photos',state),/>Videos<\/button>/,'Videos stays a Content tab');
@@ -40,7 +40,7 @@ assert.equal(browsingLabel('contact'),'section');
 assert.equal(Object.hasOwn(menuPreviews,'about'),false);
 assert.equal(menuPreviews.projects.text,'','Projects preview has no caption');
 assert.equal(menuPreviews.photos.text,'','Content preview has no caption');
-assert.equal(menuPreviews.contact.img,'assets/favicon-512.webp');
+assert.equal(menuPreviews.contact.img,'assets/profile-1080.webp');
 assert.doesNotMatch(html,/data-view="about"|id="about"|>About</);
 assert.match(html,/class="dial-item dial-top" data-view="contact"/);
 assert.equal(browsingLabel('photos','photos'),'photograph');

@@ -55,7 +55,7 @@ export function createMobilePhotoViewer({photos,reducedMotion,onStep,onClose}){
   const frames=[{left:`${rect.left}px`,top:`${rect.top}px`,width:`${rect.width}px`,height:`${rect.height}px`},{left:`${target.left}px`,top:`${target.top}px`,width:`${target.width}px`,height:`${target.height}px`}];
   const options={duration:reverse?180:230,easing:reverse?'cubic-bezier(.4,0,1,1)':'cubic-bezier(0,0,.2,1)',fill:'both'};
   transition=clone.animate(reverse?frames.reverse():frames,options);
-  const surface=[{backgroundColor:'#0b0b0c00'},{backgroundColor:'#0b0b0c'}];
+  const surface=[{backgroundColor:'transparent'},{backgroundColor:getComputedStyle(dialog).backgroundColor}];
   const chrome=[{opacity:0},{opacity:1}];
   surfaceAnimations=[dialog.animate(reverse?surface.reverse():surface,options),...['.mobile-photo-top','.mobile-photo-bottom'].map(selector=>dialog.querySelector(selector).animate(reverse?[...chrome].reverse():chrome,options))];
   for(const animation of surfaceAnimations)animation.finished.catch(()=>{});
@@ -66,7 +66,7 @@ export function createMobilePhotoViewer({photos,reducedMotion,onStep,onClose}){
   stopMotion();
   zoom.setImage(null);
   dialog.querySelector('h1').textContent=p.title;
-  dialog.querySelector('.mobile-photo-caption p').textContent=[p.location,p.year].filter(Boolean).join(' · ');
+  dialog.querySelector('.mobile-photo-caption p').textContent=[p.location,p.year].filter(Boolean).join(', ');
   stage.setAttribute('aria-busy','true');
   status.textContent='Loading photo';status.hidden=false;retry.hidden=true;
   const incoming=new Image();

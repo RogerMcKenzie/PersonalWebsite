@@ -1,11 +1,11 @@
 import { sections, sectionIds, sectionAliases, normaliseSection, browsingLabel } from './sections.js?v=content-names-20261117-1';
-import { activeCard, memoryCards, insertMemoryCard, contentTabs, contentItems, selectedContentIndex, contactIconsHTML, photos, videos, lists, menuPreviews, previewHTML, slideshowView, indexCaption, viewHTML } from './portfolio-views.js?v=mobile-images-20261221-1';
-import { createCardSwap } from './sd-card-swap.js?v=mobile-images-20261221-1';
+import { activeCard, memoryCards, insertMemoryCard, contentTabs, contentItems, selectedContentIndex, contactIconsHTML, photos, videos, lists, menuPreviews, previewHTML, slideshowView, indexCaption, viewHTML } from './portfolio-views.js?v=resume-clean';
+import { createCardSwap } from './sd-card-swap.js?v=touch-2';
 import { createPhotoZoom } from './photo-zoom.js?v=4';
 import { createMobilePhotoViewer } from './mobile-photo-viewer.js?v=photo-playback-1';
+import { createPageMotion } from './page-motion.js?v=lcd-entrances-1';
 
 const views=sectionIds;
-const navViews=new Set(views.filter(view=>view!=='home'));
 // Keep the static fallback useful without JavaScript; hydrate live labels from one registry.
 document.querySelectorAll('[data-view]').forEach(button=>{
  const label=button.querySelector('.control-label')||button;
@@ -27,7 +27,11 @@ cameraDesktop.addEventListener('change',updatePrintedControls);
 new MutationObserver(updatePrintedControls).observe(cameraBody,{attributes:true,attributeFilter:['class']});
 updatePrintedControls();
 
-try { insertMemoryCard(sessionStorage.getItem('portfolio.sd-card')); } catch {}
+const availableCards=memoryCards.filter(card=>card.photos.length||card.videos.length);
+try {
+ const stored=sessionStorage.getItem('portfolio.sd-card');
+ if(availableCards.some(card=>card.id===stored))insertMemoryCard(stored);
+} catch {}
 let current='home';
 let photoIndex=0;
 let photoMode='index';
@@ -35,17 +39,28 @@ let photoTab='all';
 let allIndex=0;
 let videoIndex=0;
 const listIndex={projects:0};
+const selectedProject=()=>lists.projects.items[listIndex.projects];
+function projectRoute(){
+ return 'projects/'+selectedProject().id;
+}
+function updateProjectLink(){
+ if(current!=='projects')return;
+ if(location.hash!=='#'+projectRoute())history.replaceState(history.state,'','#'+projectRoute());
+ document.title=selectedProject().name+' | Roger McKenzie';
+}
 const lcd=document.getElementById('lcd');
 const display=document.getElementById('display-content');
 const cameraMenu=document.getElementById('camera-menu');
 const menuToggle=document.getElementById('menu-toggle');
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+const pageMotion=createPageMotion(display,reducedMotion);
+let shutterTimer;
 let desktopZoom;
 let desktopZoomLoad;
 function bindDesktopZoom(){
  desktopZoom?.dispose();
  desktopZoomLoad?.abort();
- const stage=display.querySelector('.lcd-photo-zoom');
+ const stage=pageMotion.current.querySelector('.lcd-photo-zoom');
  desktopZoom=null;
  if(!stage)return;
  desktopZoom=createPhotoZoom({stage,button:stage});
@@ -59,11 +74,11 @@ function bindDesktopZoom(){
 }
 const mobilePhotos=createMobilePhotoViewer({photos,reducedMotion,onStep:changePhoto,onClose:()=>setPhotoMode('index',{focus:true})});
 const cardSwap=createCardSwap({
- camera:cameraBody,lcd,cards:memoryCards,activeCard:()=>activeCard,reducedMotion,
+ camera:cameraBody,lcd,cards:availableCards,activeCard:()=>activeCard,reducedMotion,
  onInsert(id){
   insertMemoryCard(id);
   try { sessionStorage.setItem('portfolio.sd-card',id); } catch {}
-  photoIndex=0;videoIndex=0;allIndex=0;photoMode='index';photoTab=photos.length?'photos':'all';
+  photoIndex=0;videoIndex=0;allIndex=0;photoMode='index';photoTab=videos.length?'all':'photos';
   render('photos',{keepPhotoMode:true,focus:false});
   history.replaceState(photoHistory(),'',`#content/${photoTab}`);
  },
@@ -81,19 +96,15 @@ function setDialIndicator(degrees){
 }
 const keyboardNavigation=()=>document.documentElement.dataset.navigation==='keyboard';
 let resumeResizeObserver;
-let resumeLoadingTimer;
 let menuOpener;
 const viewState=()=>({photoIndex,photoMode:!cameraDesktop.matches&&photoMode==='show'?'index':photoMode,photoTab,allIndex,videoIndex,listIndex,mobile:!cameraDesktop.matches});
 
 // ---------------------------------------------------------------- navigation
 const normalise=normaliseSection;
 function updateNav(){
- const navOn=!cameraMenu.hidden?false:navViews.has(current)&&!(current==='photos'&&photoMode!=='index');
+ const navOn=current!=='photos'||photoMode==='index';
+ lcd.querySelector('.lcd-nav').inert=!cameraMenu.hidden;
  lcd.dataset.nav=navOn?'on':'off';
- const menuButton=document.querySelector('.mobile-nav [data-open-menu]');
- const menuCurrent=!cameraMenu.hidden||['resume','contact'].includes(current);
- if(menuCurrent)menuButton.setAttribute('aria-current','page');else menuButton.removeAttribute('aria-current');
- menuButton.setAttribute('aria-expanded',String(!cameraMenu.hidden));
 }
 function iframeViewportRatio(host){
  // How many CSS px of iframe viewport one layout px gives inside this host.
@@ -119,34 +130,30 @@ function observeResumeFrame(frame){
  observer.observe(viewer);
  return observer;
 }
-function applyView(view,{focus=false,hash=true}={}){
+function applyView(view,{focus=false,hash=true,instant=false}={}){
+ clearTimeout(shutterTimer);
  mobilePhotos.close({animate:false,restoreFocus:false});
  const changed=current!==normalise(view);
  view=normalise(view);
+ const entering=changed&&!instant&&!wheelDrag?.turning&&
+  (view!=='photos'||photoMode==='index');
  current=view;
  setMenuOpen(false);
  document.body.dataset.cameraView=view;
- resumeResizeObserver?.disconnect();resumeResizeObserver=null;
- clearTimeout(resumeLoadingTimer);
- display.innerHTML=`<div class="view">${viewHTML(view,viewState())}</div>`;
+ pageMotion.replace(view,viewHTML(view,viewState()),entering);
  bindDesktopZoom();
- display.scrollTop=0;
  updateNav();
- if(view==='home'){
-  const focusBox=display.querySelector('.lcd-focus');
-  setTimeout(()=>focusBox?.classList.add('is-locked'),reducedMotion.matches?0:350);
- }
- const resumeFrame=display.querySelector('.resume-frame');
- if(resumeFrame){
+ const resumeFrame=pageMotion.current.querySelector('.resume-frame');
+ if(resumeFrame&&!resumeResizeObserver){
   // Google's preview centres an ~820px page once its viewport is wide enough, and pins it
   // left (cutting the right side) when it is not. Browsers differ in how a zoomed parent
   // changes an iframe's own viewport, so measure that, give the preview a 1000px viewport,
   // and crop to the page plus a small margin.
   const viewer=resumeFrame.parentElement;
   resumeResizeObserver=observeResumeFrame(resumeFrame);
-  resumeLoadingTimer=setTimeout(()=>{
+  const resumeLoadingTimer=setTimeout(()=>{
    const loading=viewer.querySelector('.resume-loading');
-   if(loading&&!loading.hidden)loading.textContent=`Preview taking a while? Open the résumé ${cameraDesktop.matches?'above':'below'}`;
+   if(loading&&!loading.hidden)loading.textContent='Preview taking a while? Open the résumé above';
   },10000);
   resumeFrame.addEventListener('load',()=>{
    clearTimeout(resumeLoadingTimer);
@@ -154,34 +161,43 @@ function applyView(view,{focus=false,hash=true}={}){
    resumeFrame.previousElementSibling.hidden=true;
   },{once:true});
  }
- document.querySelectorAll('.dial-item,.dial-center,.lcd-nav [data-view],.mobile-nav [data-view]').forEach(b=>{
+ document.querySelectorAll('.dial-item,.dial-center,.lcd-nav [data-view]').forEach(b=>{
   if(b.dataset.view===view)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
  });
  if(!wheelDrag?.turning)setDialIndicator(dialAngles[view]);
  updateBrowseLabels();
- const route=view==='photos'?`content/${photoTab}`:view;
+ const route=view==='photos'?`content/${photoTab}`:view==='projects'?projectRoute():view;
  if(hash&&location.hash!==`#${route}`)history.pushState(photoHistory(),'',`#${route}`);
  document.title=`Roger McKenzie | ${view==='home'?'Software, photography & content':sections[view]}`;
+ if(view==='projects')updateProjectLink();
  if(focus)display.focus({preventScroll:true});
- if(changed&&!cameraDesktop.matches)window.scrollTo({top:0,behavior:'instant'});
+ if(changed&&!cameraDesktop.matches&&!wheelDrag?.turning)window.scrollTo({top:0,behavior:'instant'});
  watchImages();
  if(view==='photos'&&photoMode==='show'&&!cameraDesktop.matches)mobilePhotos.open(photoIndex);
- cardSwap.sync(view==='photos'&&photoMode==='index');
+ const photoGrid=view==='photos'&&photoMode==='index';
+ cardSwap.sync(photoGrid);
+ if(entering)pageMotion.enter(view);
 }
 function render(view,options={}){
  const [section,filter]=view.split('/');
  const alias=Object.hasOwn(sectionAliases,location.hash.slice(1));
  view=normalise(section);
  if(view!=='photos')cardSwap.reset();
+ if(view==='projects'&&filter){
+  const index=lists.projects.items.findIndex(item=>item.id===filter);
+  listIndex.projects=Math.max(0,index);
+ }
  // Retain legacy section bookmarks; media routes include their selected filter.
  if(alias&&view!=='photos'&&normalise(location.hash.slice(1))===view)history.replaceState(history.state,'',`#${view}`);
  if(view==='photos'&&!options.keepPhotoMode){
   photoMode='index';photoTab=contentTabs.includes(filter)?filter:'all';
  }
- const unchanged=current===view;
+ if(view==='photos'&&!videos.length&&photoTab==='videos'){
+  insertMemoryCard('all');
+  try { sessionStorage.setItem('portfolio.sd-card','all'); } catch {}
+  photoIndex=0;videoIndex=0;allIndex=0;
+ }
  applyView(view,options);
- if(options.instant||unchanged||reducedMotion.matches||keyboardNavigation())return;
- display.firstElementChild.animate([{opacity:.6},{opacity:1}],{duration:160,easing:'ease-out'});
 }
 function step(direction){
  if(!cameraMenu.hidden){selectMenu(menuIndex+direction,{focus:true});return;}
@@ -255,19 +271,23 @@ function updateBrowseLabels(){
 function setMenuOpen(open,{focus=false}={}){
  if(!open)clearMenuResume();
  if(open){
+  const trigger=menuToggle.getBoundingClientRect(), panel=lcd.getBoundingClientRect();
+  const origin=(start,size,offset,length)=>Math.max(0,Math.min(100,100*(start+size/2-offset)/length));
+  cameraMenu.style.transformOrigin=origin(trigger.left,trigger.width,panel.left,panel.width)+'% '+origin(trigger.top,trigger.height,panel.top,panel.height)+'%';
+  pageMotion.cancel();
+  clearTimeout(shutterTimer);
   menuOpener=document.activeElement;
   const at=menuButtons.findIndex(b=>b.dataset.view===current);
   selectMenu(at<0?0:at);
  }
  cameraMenu.hidden=!open;
+ if(open)cameraMenu.scrollTop=0;
  updateBrowseLabels();
  display.inert=open;
- document.querySelectorAll('.mobile-nav [data-view]').forEach(b=>b.removeAttribute('aria-current'));
- if(!open)document.querySelector(`.mobile-nav [data-view="${current}"]`)?.setAttribute('aria-current','page');
  menuToggle.setAttribute('aria-expanded',String(open));
  updateNav();
  if(open&&focus)menuButtons[menuIndex].focus({preventScroll:true});
- if(!open&&focus)(menuOpener?.isConnected?menuOpener:!cameraDesktop.matches?document.querySelector('.mobile-nav [data-open-menu]'):menuToggle).focus({preventScroll:true});
+ if(!open&&focus)(menuOpener?.isConnected?menuOpener:menuToggle).focus({preventScroll:true});
 }
 menuToggle.addEventListener('click',()=>setMenuOpen(cameraMenu.hidden,{focus:true}));
 menuButtons.forEach((button,i)=>{
@@ -281,6 +301,7 @@ cameraMenu.addEventListener('keydown',e=>{
 
 // ---------------------------------------------------------------- projects
 function selectItem(kind,index,{focus=false}={}){
+ pageMotion.cancel();
  const items=lists[kind].items;
  const next=(index+items.length)%items.length;
  const list=display.querySelector(`[data-list="${kind}"]`);
@@ -290,6 +311,7 @@ function selectItem(kind,index,{focus=false}={}){
   const section=project;
   if(!section)return;
   listIndex[kind]=next;
+  updateProjectLink();
   if(project){
    display.querySelectorAll('[data-project]').forEach(item=>{item.open=item===project;});
   }
@@ -305,19 +327,34 @@ function selectItem(kind,index,{focus=false}={}){
  list.querySelectorAll('[data-item]').forEach((b,i)=>b.setAttribute('aria-current',String(i===next)));
  if(focus)list.querySelector(`[data-item="${next}"]`)?.focus({preventScroll:true});
  if(!changed)return;
- const preview=list.querySelector('.lcd-preview');
+ updateProjectLink();
+ const preview=list.querySelector('.project-detail');
+ const previous=preview.querySelector('.project-photo');
  preview.innerHTML=previewHTML(items[next]);
- if(!reducedMotion.matches)preview.animate([{opacity:.4},{opacity:1}],{duration:140,easing:'ease-out'});
+ watchImages();
+ if(!reducedMotion.matches){
+  // Preserve the outgoing photograph until the new one is ready.
+  const incoming=preview.querySelector('img');
+  previous.inert=true;
+  previous.classList.add('outgoing');
+  preview.append(previous);
+  const fade=()=>{
+   if(!previous.isConnected)return;
+   previous.animate([{opacity:1},{opacity:0}],{duration:160,easing:'ease-in-out'})
+    .finished.then(()=>previous.remove(),()=>previous.remove());
+  };
+  Promise.race([incoming.decode().catch(()=>{}),new Promise(done=>setTimeout(done,300))]).then(fade);
+ }
 }
+display.addEventListener('pointerdown',pageMotion.cancel);
 display.addEventListener('toggle',e=>{
  const project=e.target.closest('details[data-project]');
- if(!project?.open)return;
+ if(!project?.open||!project.isConnected||current!=='projects')return;
  listIndex.projects=Number(project.dataset.project);
+ updateProjectLink();
  display.querySelectorAll('details[data-project]').forEach(other=>{if(other!==project)other.open=false;});
 },true);
 display.addEventListener('pointermove',e=>{
- const item=e.target.closest('[data-item]');
- if(item&&e.pointerType!=='touch')selectItem(item.closest('[data-list]').dataset.list,Number(item.dataset.item));
  const thumb=e.target.closest('[data-photo],[data-video]');
  if(thumb&&e.pointerType!=='touch')selectThumbnail(Number(thumb.dataset.contentIndex));
 });
@@ -358,7 +395,7 @@ function changePhoto(direction){
  if(photoTab==='all')allIndex=videos.length+photoIndex;
  const viewerFocused=document.activeElement?.classList.contains('lcd-show-img');
  const focusedStep=document.activeElement?.dataset.photoStep;
- display.innerHTML=`<div class="view">${slideshowView(viewState())}</div>`;
+ pageMotion.replace('photos',slideshowView(viewState()),true);
  bindDesktopZoom();
  watchImages();
  history.replaceState(photoHistory(),'',location.href);
@@ -418,7 +455,7 @@ function setPhotoMode(mode,{focus=false}={}){
 }
 function photoHistory(){return {cardId:activeCard.id,photoMode,photoTab,photoIndex,videoIndex,allIndex,photoDetail:photoMode!=='index'&&current==='photos'};}
 function watchImages(){
- display.querySelectorAll('.lcd-show-img img,.lcd-live .lcd-feed,.lcd-thumbs img').forEach(img=>{
+ pageMotion.current.querySelectorAll('.lcd-show-img img,.lcd-live .lcd-feed,.lcd-thumbs img,.project-photo img').forEach(img=>{
   const host=img.parentElement;
   const finish=()=>{host.removeAttribute('data-image-loading');host.classList.remove('image-failed');};
   const fail=()=>{finish();host.classList.add('image-failed');};
@@ -503,15 +540,18 @@ function wheelPoint(e){
  }
  const rect=sectionWheel.getBoundingClientRect();
  const x=e.clientX-rect.left-rect.width/2,y=e.clientY-rect.top-rect.height/2;
- return cameraDesktop.matches?{x,y}:{x:y,y:-x};
+ return cameraDesktop.matches||widePhone.matches?{x,y}:{x:y,y:-x};
 }
+const widePhone=matchMedia('(max-width:1000px) and (orientation:landscape)');
 sectionWheel.addEventListener('pointerdown',e=>{
  if(e.button!==0||e.target.closest('.dial-center'))return;
  const p=wheelPoint(e);
  if(Math.hypot(p.x,p.y)<sectionWheel.offsetWidth*.23)return;
+ pageMotion.cancel();
+ clearTimeout(shutterTimer);
  wheelSuppressClick=false;
  const base=nearAngle(WHEEL_ANGLE[current]??0,dialAngle);
- wheelDrag={id:e.pointerId,angle:Math.atan2(p.y,p.x),travel:0,menuTravel:0,base,dial:base,x:e.clientX,y:e.clientY,turning:false};
+ wheelDrag={id:e.pointerId,startView:current,angle:Math.atan2(p.y,p.x),travel:0,menuTravel:0,base,dial:base,x:e.clientX,y:e.clientY,turning:false};
 });
 sectionWheel.addEventListener('pointermove',e=>{
  if(!wheelDrag||e.pointerId!==wheelDrag.id)return;
@@ -541,14 +581,22 @@ sectionWheel.addEventListener('pointermove',e=>{
 });
 function endWheelDrag(e){
  if(!wheelDrag||e.pointerId!==wheelDrag.id)return;
- const turned=wheelDrag.turning;
+ const {turning:turned,startView}=wheelDrag;
  if(turned){dialAngle=wheelDrag.dial;sendWheel(wheelDrag.dial,false);}
  wheelDrag=null;sectionWheel.classList.remove('is-turning');
+ if(turned&&e.type==='pointerup'&&cameraMenu.hidden&&current!==startView){
+  if(!cameraDesktop.matches)window.scrollTo({top:0,behavior:'instant'});
+  pageMotion.enter(current);
+ }
  if(turned)setTimeout(()=>{wheelSuppressClick=false;},0);
 }
 document.addEventListener('pointerup',endWheelDrag);
 document.addEventListener('pointercancel',e=>{endWheelDrag(e);wheelSuppressClick=false;});
-sectionWheel.addEventListener('lostpointercapture',endWheelDrag);
+// Touch first captures the label under the finger. Transferring capture to the
+// ring releases that label and bubbles a loss event before the drag is finished.
+sectionWheel.addEventListener('lostpointercapture',e=>{
+ if(e.target===sectionWheel)endWheelDrag(e);
+});
 sectionWheel.addEventListener('click',e=>{
  if(wheelSuppressClick){e.preventDefault();e.stopImmediatePropagation();wheelSuppressClick=false;}
 },true);
@@ -568,13 +616,41 @@ document.querySelector('.dial-center').addEventListener('click',e=>{
 },true);
 
 // ---------------------------------------------------------------- clicks and keys
+display.addEventListener('click',async event=>{
+ const button=event.target.closest('[data-copy-email]');
+ if(!button)return;
+ const status=display.querySelector('.copy-status');
+ try {
+  await navigator.clipboard.writeText(button.dataset.copyEmail);
+  if(!button.isConnected)return;
+  button.classList.add('copied');
+  status.textContent='Email copied';
+  if(!reducedMotion.matches)button.animate([{scale:1},{scale:1.08},{scale:1}],{duration:220,easing:'ease-out'});
+ }catch{
+  if(!button.isConnected)return;
+  const range=document.createRange();
+  range.selectNodeContents(button.previousElementSibling);
+  const selection=window.getSelection();
+  selection.removeAllRanges();
+  selection.addRange(range);
+  status.textContent='Address selected for copying';
+ }
+ clearTimeout(button.confirmation);
+ button.confirmation=setTimeout(()=>{
+  button.classList.remove('copied');
+  status.textContent='';
+ },2000);
+});
 document.addEventListener('pointerdown',()=>{document.documentElement.dataset.navigation='pointer';},{passive:true});
 document.addEventListener('keydown',()=>{document.documentElement.dataset.navigation='keyboard';},true);
 document.addEventListener('click',e=>{
  if(e.target.closest('[data-swap-sd]')){cardSwap.open();return;}
- const target=e.target.closest('[data-play-video],[data-view],[data-open-preview],[data-open-menu],[data-close-menu],[data-photo],[data-video],[data-photo-tab],[data-photo-mode],[data-photo-step],[data-video-step],[data-item]');
+ const target=e.target.closest('[data-play-video],[data-view],[data-open-preview],[data-close-menu],[data-photo],[data-video],[data-photo-tab],[data-photo-mode],[data-photo-step],[data-video-step],[data-item]');
  if(!target)return;
- if(target.matches('a[data-view]'))e.preventDefault();
+ if(target.matches('a[data-view]')){
+  if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+  e.preventDefault();
+ }
  if(target.hasAttribute('data-play-video')){
   // Load YouTube only on request. If the owner has embedding turned off, YouTube's own
   // message offers "Watch on YouTube".
@@ -584,7 +660,6 @@ document.addEventListener('click',e=>{
  else if(target.hasAttribute('data-open-preview'))render(menuButtons[menuIndex].dataset.view,{focus:true});
  else if(!cameraDesktop.matches&&menuButtons.includes(target))selectMenu(menuButtons.indexOf(target),{focus:true});
  else if(target.hasAttribute('data-close-menu'))setMenuOpen(false,{focus:true});
- else if(target.hasAttribute('data-open-menu'))setMenuOpen(cameraMenu.hidden,{focus:true});
  else if(target.dataset.view==='photos'&&current==='photos'&&photoMode!=='index')setPhotoMode('index',{focus:true});
  else if(target.dataset.view)render(target.dataset.view,{focus:true});
  else if(target.dataset.photo){photoIndex=Number(target.dataset.photo);setPhotoMode('show',{focus:true});}
@@ -595,12 +670,29 @@ document.addEventListener('click',e=>{
  else if(target.dataset.photoStep)changePhoto(Number(target.dataset.photoStep));
  else if(target.dataset.item)selectItem(target.closest('[data-list]').dataset.list,Number(target.dataset.item));
 });
+// The shutter flash leads to one page change, directly to the Photos filter.
+document.addEventListener('camera-inspect',()=>{
+ cardSwap.reset();
+ cardSwap.warm('manual');
+ setMenuOpen(false);
+ pageMotion.cancel();
+ clearTimeout(shutterTimer);
+});
+document.addEventListener('camera-underside',()=>{
+ if(current!=='photos'||photoMode!=='index')render('photos',{instant:true});
+ window.scrollTo({top:0,behavior:'instant'});
+ cardSwap.underside();
+});
+document.addEventListener('camera-shutter',()=>{
+ clearTimeout(shutterTimer);
+ shutterTimer=setTimeout(()=>render('photos/photos',{focus:true}),reducedMotion.matches?0:140);
+});
 // Playback opens the Videos tab of Content (YouTube itself is on the 3D camera's record button).
 document.querySelector('.hardware-playback')?.addEventListener('click',()=>setPhotoTab('videos'));
 document.getElementById('previous').addEventListener('click',()=>step(-1));
 document.getElementById('next').addEventListener('click',()=>step(1));
 document.addEventListener('keydown',e=>{
- if(e.defaultPrevented||cardSwap.isOpen)return;
+ if(e.defaultPrevented||cardSwap.isOpen||document.documentElement.classList.contains('camera-inspection'))return;
  if(e.key==='Escape'&&!cameraMenu.hidden){e.preventDefault();setMenuOpen(false,{focus:true});return;}
  if(e.key==='Escape'&&current==='photos'&&photoMode!=='index'){e.preventDefault();setPhotoMode('index',{focus:true});return;}
  if(e.altKey||e.ctrlKey||e.metaKey||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
@@ -611,11 +703,12 @@ document.addEventListener('keydown',e=>{
 // Desktop lays the screen out at 620 × 465 and zooms it to the projected LCD size.
 const screenElement=lcd.parentElement;
 function fitLCD(){
- if(!cameraDesktop.matches){lcd.style.removeProperty('zoom');lcd.style.removeProperty('--sd-hit-size');return;}
+ if(!cameraDesktop.matches){lcd.style.removeProperty('zoom');lcd.style.removeProperty('--sd-hit-size');lcd.style.removeProperty('--reading-size');return;}
  const width=screenElement.clientWidth;
  if(width){
   const scale=width/620;
   lcd.style.zoom=String(scale);
+  lcd.style.setProperty('--reading-size',Math.max(16,Math.ceil(14/scale))+'px');
   lcd.style.setProperty('--sd-hit-size',`${Math.max(44,Math.ceil(44/scale))}px`);
  }
 }
@@ -629,7 +722,21 @@ function hashView(){
 }
 window.addEventListener('popstate',e=>{
  cardSwap.reset();
+ if(availableCards.some(card=>card.id===e.state?.cardId)&&activeCard.id!==e.state.cardId){
+  insertMemoryCard(e.state.cardId);
+  try { sessionStorage.setItem('portfolio.sd-card',activeCard.id); } catch {}
+ }
  const state=e.state?.cardId===activeCard.id?e.state:null;
+ const leavingPhoto=cameraDesktop.matches&&current==='photos'&&photoMode==='show'&&state?.photoMode==='index'&&normalise(hashView().split('/')[0])==='photos';
+ if(leavingPhoto){
+  photoMode='index';
+  photoTab=state.photoTab;
+  allIndex=photoTab==='all'?videos.length+photoIndex:allIndex;
+  render(hashView(),{hash:false,keepPhotoMode:true});
+  selectThumbnail(photoTab==='all'?allIndex:photoIndex,{focus:true});
+  history.replaceState(photoHistory(),'',location.href);
+  return;
+ }
  const closeMobilePhoto=mobilePhotos.isOpen&&!cameraDesktop.matches&&normalise(location.hash.slice(1).split('/')[0])==='photos'&&(state?.photoMode||'index')==='index'&&['photos','all'].includes(state?.photoTab||'all');
  if(closeMobilePhoto){
   photoMode='index';photoTab=state?.photoTab||'all';
@@ -644,7 +751,7 @@ window.addEventListener('popstate',e=>{
  photoTab=contentTabs.includes(filter)?filter:'all';
  allIndex=state?.allIndex||0;
  photoIndex=state?.photoIndex||0;videoIndex=state?.videoIndex||0;
- render(hashView(),{hash:false,instant:true,keepPhotoMode:true,focus:true});
+ render(hashView(),{hash:false,keepPhotoMode:true,focus:true});
  if(current==='photos'&&photoMode==='index')selectThumbnail(selectedContentIndex(viewState()),{focus:true});
 });
 render(hashView(),{hash:false,instant:true});

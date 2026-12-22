@@ -1,8 +1,8 @@
 html.mobile-photo-open,html.mobile-photo-open body { overflow:hidden; }
 .mobile-photo-viewer {
- --photo-bg:#0b0b0c;
- --photo-ink:#f2f2f0;
- --photo-soft:#b7b7bc;
+ --photo-bg:var(--display);
+ --photo-ink:var(--paper);
+ --photo-soft:var(--secondary);
  --photo-gutter:16px;
  --photo-left:max(var(--photo-gutter),env(safe-area-inset-left));
  --photo-right:max(var(--photo-gutter),env(safe-area-inset-right));

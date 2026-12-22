@@ -1,4 +1,4 @@
-// Top-plate and hinge-side controls for the live 3D camera (desktop only).
+// Top-plate and hinge-side controls for the live 3D camera.
 //
 // Each control is a real HTML button or link projected onto its part of the model by
 // camera-screen.js (addControl), so it stays keyboard and screen-reader accessible and only
@@ -7,8 +7,8 @@
 // Model coordinates: glTF nodes under the "ZV-E10" root are in centimetres. Blender (x, y, z)
 // becomes glTF (x, z, -y): +Y is up, +Z is the front (lens), +X is the hinge side.
 
-const EMAIL = 'roger@rogermckz.dev';
-const YOUTUBE = 'https://www.youtube.com/@RogerMcKenzie1';
+export const EMAIL = 'roger@rogermckz.dev';
+export const YOUTUBE = 'https://www.youtube.com/@RogerMcKenzie1';
 const HW = 11.52 / 2;                       // half body width (cm)
 const DOOR_OPEN = -1.75;                    // port doors swing out about 100 degrees
 const SWING = -176 * Math.PI / 180;         // vari-angle screen, swung out to face the front
@@ -16,7 +16,7 @@ const SWITCH_TRAVEL = 0.48;                 // power slider, ON -> OFF (cm, towa
 const LENS_OUT = 1.6;                       // lens extension when powered on (cm)
 const ZOOM_MIN = 0.55, ZOOM_MAX = 2.4;
 
-const PORTS = [
+export const PORTS = [
   { key: 'mic', label: 'Email', title: 'Email Roger', href: `mailto:${EMAIL}`, door: 'mic', y: 5.07, z: 0.07 },
   { key: 'usb', label: 'GitHub', title: 'Roger on GitHub (opens in a new tab)', href: 'https://github.com/RogerMcKenzie', door: 'main', y: 3.63, z: 0.03, external: true },
   { key: 'hdmi', label: 'LinkedIn', title: 'Roger on LinkedIn (opens in a new tab)', href: 'https://www.linkedin.com/in/rogermckenzie/', door: 'main', y: 2.53, z: 0.03, external: true },
@@ -157,12 +157,10 @@ export function attachCameraExtras(THREE, { model, pivot, view, camera, surfaces
   shutter.addEventListener('click', () => {
     if (!isOn()) return;
     flash();
-    setTimeout(() => {
-      document.querySelector('.lcd-nav [data-view="photos"]')?.click();
-      document.querySelector('[data-photo-tab="photos"]')?.click();
-    }, reduced.matches ? 0 : 140);
+    document.dispatchEvent(new CustomEvent('camera-shutter'));
   });
-  movie.addEventListener('click', () => { state.tally = 1; request(); });
+  function record() { state.tally = 1; request(); }
+  movie.addEventListener('click', record);
 
   async function copyEmail() {
     try { await navigator.clipboard.writeText(EMAIL); }
@@ -221,6 +219,7 @@ export function attachCameraExtras(THREE, { model, pivot, view, camera, surfaces
   // Vari-angle screen: swing it out to face the front, turn the body to the front and frame both.
   function setScreen(open) {
     state.swingTarget = open ? 1 : 0;
+    camera.classList.toggle('screen-flipped',open);
     rest.yaw = open ? Math.PI : 0;
     rest.pitch = 0;
     if (open) {
@@ -252,6 +251,7 @@ export function attachCameraExtras(THREE, { model, pivot, view, camera, surfaces
   function toggleDoor(key, el) {
     const d = doors[key];
     d.target = d.target ? 0 : 1;
+    el.setAttribute('aria-expanded',String(!!d.target));
     el.setAttribute('aria-label', `${d.target ? 'Close' : 'Open'} the ${key === 'mic' ? 'microphone ' : ''}port door`);
     say(d.target ? (key === 'mic' ? 'Microphone port: email' : 'Ports: GitHub, LinkedIn and YouTube') : 'Port door closed');
     request();
@@ -323,6 +323,8 @@ export function attachCameraExtras(THREE, { model, pivot, view, camera, surfaces
 
   // Animated way home: fold the screen, close the doors, zoom out and switch back on.
   function home() {
+    camera.classList.remove('screen-flipped');
+    for (const el of [doorMic,doorMain]) el.setAttribute('aria-expanded','false');
     state.swingTarget = 0; state.zoomTarget = 1; state.zoomHeld = 0;
     state.panXTarget = state.panYTarget = 0;
     for (const d of Object.values(doors)) d.target = 0;
@@ -342,6 +344,8 @@ export function attachCameraExtras(THREE, { model, pivot, view, camera, surfaces
 
   // Back to the plain rear reading view (keyboard navigation, Escape, losing the 3D view).
   function reset() {
+    camera.classList.remove('screen-flipped');
+    for (const el of [doorMic,doorMain]) el.setAttribute('aria-expanded','false');
     state.swing = state.swingTarget = 0;
     state.zoom = state.zoomTarget = 1; state.zoomHeld = 0;
     state.panX = state.panY = state.panXTarget = state.panYTarget = 0;
@@ -354,7 +358,8 @@ export function attachCameraExtras(THREE, { model, pivot, view, camera, surfaces
     tick(0, true);
   }
 
-  return { tick, reset, resetZoom, home, away, hint, element: box };
+  return { tick, reset, resetZoom, home, away, hint, element: box,
+    shutter, record, power, flipRear, doorMic, doorMain, holdZoom };
 }
 
 function damp(v, target, lambda, dt) { return target + (v - target) * Math.exp(-lambda * dt); }

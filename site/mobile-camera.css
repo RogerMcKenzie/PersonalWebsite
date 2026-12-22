@@ -1,0 +1,209 @@
+/* Keep the model optional. Reading the portfolio only needs the portrait shell. */
+.mobile-explore,.inspect-header,.inspect-panel { display:none; }
+@media (max-width:1000px) {
+  .camera-v2 .mobile-explore {
+    position:absolute; left:63%; top:83%; transform:translate(-50%,-50%);
+    display:flex; align-items:center; justify-content:center; flex-direction:column;
+    min-height:52px; min-width:68px; padding:4px; gap:4px;
+    color:var(--lcd-ink); background:none; border:0; font-size:14px; font-weight:550;
+    text-shadow:0 1px 3px #000; touch-action:manipulation;
+  }
+  .camera-v2 .mobile-explore:active { transform:translate(-50%,-50%) scale(.97); }
+  .camera-v2 .mobile-explore:focus-visible { outline:2px solid var(--lcd-ink); }
+  .camera-mobile-boot .camera-v2 .mobile-explore,
+  .camera-v2 :is(.mobile-camera-entering,.mobile-camera-settling) .mobile-explore,
+  .camera-v2 .camera:not([data-sd-state=idle]) .mobile-explore,
+  .camera-v2 .inspecting .mobile-explore { display:none; }
+  .camera-v2 :is(.mobile-explore,.inspect-header,.inspect-panel) svg {
+    width:21px; height:21px; stroke-width:1.75; flex:none;
+  }
+  html.camera-inspection,html.camera-inspection body { overflow:hidden; }
+  .camera-inspection .skip { display:none; }
+  .camera-v2 .stage.inspecting {
+    position:fixed; inset:0; width:100%; height:100dvh; min-height:0; transform:none;
+    background:var(--ground); color:#191919; overflow:hidden auto; overscroll-behavior:contain;
+    padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right))
+            max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+    display:grid; grid-template-rows:auto minmax(185px,1fr) auto; grid-template-columns:minmax(0,1fr);
+    justify-items:center; align-items:center; isolation:isolate;
+  }
+  .camera-v2 .inspecting .camera {
+    margin:0; width:min(100%,580px); aspect-ratio:16/9; touch-action:none; user-select:none;
+    isolation:isolate; -webkit-user-select:none;
+  }
+  .camera-v2 .inspecting .camera :is(.camera-shell,.screen-bezel,.controls,.mobile-camera-intro,.sd-see-underside) { display:none; }
+  .camera-v2 .inspect-live .camera .camera-3d-canvas {
+    display:block; z-index:2; pointer-events:none; filter:none;
+  }
+  .camera-v2 .inspect-live .camera .screen-bezel {
+    display:block; z-index:1; left:0; top:0; transform-origin:0 0; overflow:hidden;
+    pointer-events:none; background:var(--lcd-bg);
+  }
+  .camera-v2 .inspect-live .camera .screen-bezel .lcd {
+    width:360px; height:270px; transform:scale(var(--inspect-scale)); transform-origin:0 0;
+  }
+  .camera-v2 .inspect-live .camera-off .screen { opacity:0; }
+  .camera-v2 .inspect-failed .camera {
+    background:center / contain no-repeat url('assets/camera/zv-e10-rear.webp');
+  }
+  .camera-v2 .inspecting:not(.inspect-live) .camera-3d-canvas { display:none; }
+  .camera-v2 .inspecting .inspect-header,.camera-v2 .inspecting .inspect-panel {
+    position:relative; z-index:2; width:100%; max-width:560px; font-weight:550;
+  }
+  .camera-v2 .inspecting .inspect-header { display:flex; justify-content:space-between; }
+  .camera-v2 .inspecting .inspect-panel { display:grid; gap:12px; align-self:start; }
+  .camera-v2 :is(.inspect-header,.inspect-panel) :is(button,a) {
+    font:inherit; color:inherit; border:0; background:none;
+    min-width:44px; min-height:44px; padding:4px; display:inline-flex;
+    justify-content:center; align-items:center; gap:6px; text-align:center;
+    touch-action:manipulation; cursor:pointer; text-underline-offset:4px;
+  }
+  .camera-v2 :is(.inspect-header,.inspect-panel) :is(button,a):active { transform:scale(.97); }
+  .camera-v2 :is(.inspect-header,.inspect-panel) :is(button,a):focus-visible { outline:2px solid var(--lcd-red); }
+  .camera-v2 .inspect-panel :is(.inspect-orbit,.inspect-faces,.inspect-tools,.inspect-links) {
+    display:flex; align-items:center; justify-content:space-around; flex-wrap:wrap;
+  }
+  .camera-v2 .inspect-panel :is(.inspect-orbit,.inspect-faces) { font-size:16px; }
+  .camera-v2 .inspect-panel .inspect-tools { font-size:15px; min-height:88px; align-content:start; }
+  .camera-v2 .inspect-panel .inspect-links { width:100%; }
+  .camera-v2 .inspect-panel [aria-pressed=true],.camera-v2 .inspect-panel [aria-expanded=true] {
+    text-decoration:underline 2px var(--lcd-red); text-underline-offset:6px;
+  }
+  .camera-v2 .inspect-panel [data-tilt][aria-pressed=true] svg { transform:rotate(180deg); }
+  .camera-v2 .inspect-panel [role=status] {
+    min-height:24px; text-align:center; margin:0; font-size:15px; font-weight:500;
+  }
+  .camera-v2 .inspect-panel button:disabled { color:#565656; }
+  .camera-v2 .inspect-panel :is([data-in],[data-out]) { touch-action:none; -webkit-user-select:none; }
+  .camera-v2 .inspecting:not(.inspect-live):not(.inspect-failed) .inspect-panel {
+    position:absolute; top:45%; left:50%; transform:translateX(-50%);
+  }
+  .camera-v2 .inspecting:not(.inspect-live):not(.inspect-failed) .inspect-panel > div { display:none; }
+}
+@media (orientation:landscape) and (max-width:1000px) {
+  .camera-v2 .stage.inspecting {
+    grid-template-columns:minmax(0,1fr) minmax(284px,39%); grid-template-rows:auto minmax(186px,1fr);
+  }
+  .camera-v2 .inspecting .inspect-header { grid-column:1/-1; max-width:none; }
+  .camera-v2 .inspecting .inspect-panel { align-self:center; gap:3px; background:var(--ground); }
+  .camera-v2 .inspecting .camera { width:min(100%,115svh); }
+}
+@media(max-width:359px), (orientation:landscape) and (max-width:800px) {
+  .camera-v2 .inspect-panel :is(.inspect-orbit,.inspect-faces,.inspect-tools) { font-size:14px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .camera-v2 .mobile-explore:active { transform:translate(-50%,-50%); }
+  .camera-v2 :is(.inspect-header,.inspect-panel) :is(button,a):active { transform:none; }
+}
+
+@media (max-width:1000px) and (prefers-reduced-motion:no-preference) {
+  .camera-v2 .is-capturing .screen-bezel::after {
+    content:""; position:absolute; inset:0; z-index:5; pointer-events:none;
+    opacity:0; background:#050505; animation:camera-shutter .3s ease-out;
+  }
+}
+
+/* Keep the player and its exit on screen together, even when YouTube captures a swipe. */
+@media(max-width:1000px) {
+  .camera-v2 .lcd-view>.view:has(.lcd-movie) { height:100%; }
+  .camera-v2 .lcd-show.lcd-movie {
+    height:100%; min-height:0; grid-template-rows:minmax(0,1fr) auto auto;
+    padding:8px 10px 4px; gap:4px;
+  }
+  .camera-v2 .lcd-movie .lcd-show-img { height:100%; aspect-ratio:auto; grid-template-rows:minmax(0,1fr); }
+  .camera-v2 .lcd-movie .lcd-show-img :is(iframe,.lcd-poster) { max-width:100%; max-height:100%; }
+  .camera-v2 .lcd-movie .lcd-show-side {
+    flex-direction:row; align-items:center; justify-content:space-between;
+    padding:0; text-align:left; gap:4px;
+  }
+  .camera-v2 .lcd-movie h1 { font-size:18px; }
+  .camera-v2 .lcd-movie :is(.lcd-place,.lcd-all) { margin:0; }
+  .camera-v2 .lcd-movie .lcd-all { font-size:14px; gap:4px; }
+  .camera-v2 .lcd-movie .lcd-watch {
+    background:var(--lcd-red); color:#fff; border-radius:6px;
+    padding-inline:8px; font-stretch:92%; font-weight:600; text-decoration:none;
+  }
+  .camera-v2 .lcd-movie .lcd-watch svg { width:16px; }
+}
+
+/* In landscape the horizontal shell and the controls share desktop coordinates. */
+@media (max-width:1000px) and (orientation:landscape) {
+  .camera-v2 .stage:not(.inspecting) {
+    width:max(610px,min(120vw,235svh)); transform:translateX(-51%); height:100svh; min-height:0;
+    padding:0; justify-content:center; overflow:clip;
+  }
+  .camera-v2 .stage:not(.inspecting) .camera {
+    margin:0; top:-1.8cqw; aspect-ratio:16/9; flex:none;
+  }
+  .camera-v2 .camera :is(.camera-shell,.controls) { inset:0; width:100%; height:100%; transform:none; }
+  .camera-v2 .camera .mobile-camera-intro video { left:-25%; top:-25%; width:150%; height:150%; transform:none; }
+  .camera-v2 .stage:not(.inspecting) .screen-bezel {
+    left:var(--lcd-left); top:var(--lcd-top); width:var(--lcd-width); height:var(--lcd-height);
+  }
+  .camera-v2 .camera .controls :is(.hardware-playback,#previous,#next) { margin-left:0; }
+  .camera-v2 .camera .controls .control-label,
+  .camera-v2 .camera .controls :is(#previous,#next) .control-label { transform:none; left:auto; }
+  .camera-v2 .mobile-explore { left:84%; top:29%; }
+  .camera-v2 .lcd-who { bottom:8px; }
+  .camera-v2 .lcd-menu {
+    padding:10px 12px; grid-template-columns:minmax(0,2fr) minmax(0,3fr); gap:6px;
+  }
+  .camera-v2 .lcd-menu .mobile-menu-close { right:4px; top:4px; }
+  .camera-v2 .lcd-menu .lcd-preview { gap:6px; }
+  .camera-v2 .lcd-menu .menu-preview-open { order:-1; }
+  .camera-v2 .lcd-menu .lcd-preview img { max-height:35svh; }
+  .camera-v2 .lcd-menu[data-preview=contact] .lcd-preview img { max-height:19svh; }
+  .camera-v2 .lcd-menu .menu-social-icons { min-height:24px; }
+  .camera-v2 .lcd-menu .menu-resume-preview { max-height:45svh; }
+  .camera-v2 .sd-lcd-choices { grid-template-columns:1fr 1fr; inset:50px 8px auto; font-size:14px; }
+  .camera-v2 .sd-lcd-choices button { padding-inline:5px; }
+  .camera-v2 .lcd-view>.view:has(.lcd-resume),.camera-v2 .lcd-resume { height:100%; }
+  .camera-v2 .lcd-resume { row-gap:8px; }
+  .camera-v2 .lcd-resume-top { padding-block:6px 0; gap:4px; }
+  .camera-v2 .lcd-resume-top h1 { font-size:22px; }
+  .camera-v2 .lcd-doc.resume-viewer { aspect-ratio:auto; margin-bottom:6px; }
+  .camera-v2 .lcd-index[data-content-filter=videos] {
+    height:100%; display:flex; flex-direction:column;
+  }
+  .camera-v2 .lcd-index[data-content-filter=videos] .lcd-thumbs {
+    grid-template-rows:minmax(44px,1fr); flex:1; min-height:0;
+  }
+  .camera-v2 .lcd-index[data-content-filter=videos] .lcd-thumbs > * { aspect-ratio:auto; }
+  .camera-v2 .lcd-who h1 { font-size:clamp(20px,6svh,26px); }
+  .camera-v2 .lcd-index .lcd-thumbs.is-portfolio {
+    grid-template-rows:repeat(2,minmax(44px,1fr)); padding:6px 10px; gap:6px;
+  }
+  .camera-v2 .lcd-thumbs.is-portfolio :is(.lcd-video-tile,button:nth-child(4)) { grid-column:auto; }
+  .camera-v2 .lcd-index-cap { display:none; }
+  .camera-v2 .mobile-project-detail .project-photo { height:min(36svh,160px); }
+  .camera-v2 .lcd-show.lcd-movie {
+    grid-template-columns:minmax(0,1fr) minmax(150px,45%); grid-template-rows:1fr auto;
+    grid-template-areas:"img left" "img right"; gap:8px; padding:8px;
+  }
+  .camera-v2 .lcd-movie .lcd-show-side { flex-direction:column; align-items:start; justify-content:center; gap:2px; }
+  .camera-v2 .camera .sd-poses { top:50%; left:40%; width:min(43vw,70svh); transform:translate(-50%,-50%); }
+  .camera-v2 .camera .sd-hatch-controls { left:71%; top:50%; transform:translate(-50%,-50%); max-height:90svh; overflow-y:auto; }
+}
+@media (max-width:675px) and (orientation:landscape), (max-width:1000px) and (max-height:335px) {
+  .camera-v2 .lcd-nav button { font-size:13px; font-stretch:85%; padding:0 2px; }
+  .camera-v2 .lcd-sd-swap svg:first-child { display:none; }
+  .camera-v2 .lcd-who p { font-size:13px; }
+  .camera-v2 .lcd-resume-top .lcd-cta svg { display:none; }
+}
+
+/* Keep the grip in reach on short portrait screens. Preserve a readable LCD. */
+@media (max-width:1000px) and (orientation:portrait) {
+  .camera-v2 .stage:not(.inspecting) { width:min(640px,142%,max(446px,75svh)); }
+  .camera-v2 .stage:not(.inspecting) .camera {
+    --rise:clamp(0px,132cqw + 20px - 100svh,8cqw);
+    margin-top:calc(-21cqw - var(--rise));
+  }
+  .camera-v2 .camera :is(.sd-poses,.sd-hatch-controls) { margin-top:var(--rise); }
+  @container (max-width:520px) {
+    .camera-v2 .screen-bezel { --mobile-gutter:12px; }
+    .camera-v2 .lcd-movie .lcd-all { font-stretch:85%; }
+    .camera-v2 .lcd-movie .lcd-all svg { display:none; }
+    .camera-v2 .lcd-who p { font-size:13px; }
+    .camera-v2 .mobile-project-detail .project-photo { height:clamp(82px,54cqw - 160px,126px); }
+  }
+}

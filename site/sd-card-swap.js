@@ -71,10 +71,10 @@ export function createCardSwap({ camera, lcd, cards, activeCard, reducedMotion, 
  let automatic = false;
  let phoneRegistration;
 
- function warm() {
-  if (navigator.connection?.saveData || camera.sdCompartment?.available()) return;
+ function warm(only) {
+  if (reducedMotion.matches || navigator.connection?.saveData || camera.sdCompartment?.available()) return;
   for (const [group, path] of Object.entries(imagePaths)) {
-   if (atlases.has(group)) continue;
+   if ((only && group !== only) || atlases.has(group)) continue;
    const image = new Image();
    image.src = path;
    atlases.set(group, image);
@@ -167,7 +167,7 @@ export function createCardSwap({ camera, lcd, cards, activeCard, reducedMotion, 
  function begin(group) {
   transaction = new AbortController();
   medium = camera.sdCompartment?.available() ? 'live' : readyAtlases.has(group) ? 'atlas' : 'still';
-  phoneRegistration = medium === 'atlas' && phoneLayout.matches ? measurePhoneRegistration() : undefined;
+  phoneRegistration = medium === 'atlas' && phoneLayout.matches && matchMedia('(orientation:portrait)').matches ? measurePhoneRegistration() : undefined;
   if (medium === 'live') {
    camera.sdCompartment.begin();
    camera.sdCompartment.setCard(activeCard());
@@ -245,7 +245,7 @@ export function createCardSwap({ camera, lcd, cards, activeCard, reducedMotion, 
 
  async function underside() {
   if (state !== 'idle' && state !== 'lcd') return;
-  warm();
+  warm('manual');
   const signal = begin('manual');
   state = 'moving';
   sync();
@@ -332,5 +332,5 @@ export function createCardSwap({ camera, lcd, cards, activeCard, reducedMotion, 
   if (state === 'lcd' && event.relatedTarget &&
       !event.relatedTarget.closest('#sd-lcd-choices,[data-swap-sd]')) reset();
  });
- return { open, sync, reset, get isOpen() { return state !== 'idle'; } };
+ return { open, underside, sync, warm, reset, get isOpen() { return state !== 'idle'; } };
 }

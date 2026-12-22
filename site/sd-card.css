@@ -10,9 +10,9 @@
  position:absolute; z-index:5; inset:calc(var(--sd-hit-size,44px) + 6px) 16px auto auto;
  display:grid; gap:2px; min-inline-size:166px; padding:5px;
  border-radius:7px; background:#222327; color:#f3f3f4;
- transform-origin:top right; animation:sd-choices-in 150ms ease-out both;
+ transform-origin:top right;
 }
-@keyframes sd-choices-in { from { opacity:0; transform:scale(.95); } to { opacity:1; transform:scale(1); } }
+
 .camera-v2 .sd-lcd-choices button,.sd-hatch-controls button {
  min-inline-size:44px; min-block-size:var(--sd-hit-size,44px); padding:0 10px; text-align:left;
  border:0; color:#f3f3f4; font:inherit; cursor:pointer; background:none;
@@ -26,7 +26,7 @@
 .sd-see-underside {
  position:absolute; z-index:4; inset-inline-end:12px; inset-block-end:-30px;
  min-width:44px; min-height:44px; padding-inline:12px; border:0;
- color:#292929; background:none; cursor:pointer; font:500 15px Archivo,Arial,sans-serif;
+ color:var(--ink); background:none; cursor:pointer; font:500 15px Archivo,Arial,sans-serif;
  text-decoration:underline; text-underline-offset:4px;
 }
 .sd-hatch-controls {
@@ -48,8 +48,6 @@
  width:min(53%,450px); aspect-ratio:4/5; background:center / contain no-repeat;
  opacity:0;
 }
-/* Fetch the still once the card picker opens, not on every page. */
-.camera:not([data-sd-state="idle"]) .sd-poses { background-image:url('assets/camera/sd-compartment.jpg'); }
 .sd-poses.is-visible { display:block; opacity:1; }
 .camera-v2 .camera:has(.sd-poses.is-covering) :is(.camera-shell,.screen-bezel,.controls,.camera-extras,.camera-explore,.camera-3d-canvas) {
  visibility:hidden; pointer-events:none;
@@ -102,3 +100,5 @@
  .camera-v2 .lcd-index .lcd-thumbs.is-short { grid-template-rows:minmax(0,1fr); }
  .camera-v2 .lcd-index .lcd-thumbs.is-many { grid-template-rows:none; grid-auto-rows:clamp(56px,24vw,128px); }
 }
+
+.camera:not([data-sd-state="idle"]) .sd-poses { background-image:url('assets/camera/sd-compartment.jpg'); }

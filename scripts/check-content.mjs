@@ -38,7 +38,7 @@ insertMemoryCard('high-school');
 assert.equal(activeCard.id,'high-school');
 assert.equal(contentItems(base).length,0);
 assert.match(viewHTML('photos',base),/This card is empty/);
-assert.match(viewHTML('photos',base),/Swap SD card, High School inserted/);
+assert.match(viewHTML('photos',base),/High School, switch SD card collection/);
 for(const [id,count] of [['childhood',2],['college',11]]){
  insertMemoryCard(id);
  assert.equal(activeCard.id,id);

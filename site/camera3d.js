@@ -1,13 +1,14 @@
 import { cardTravel, restPose } from './sd-card-motion.js?v=flight-1';
+import { createMobileCamera } from './mobile-camera.js?v=touch-2';
+import { attachCameraExtras } from './camera-extras.js?v=touch-2';
 
-// Live 3D camera body for desktop widths.
+// Live 3D camera body, loaded on demand on small screens.
 //
 // Live HTML follows the LCD and control surfaces through camera-screen.js. A WebGL aperture
 // gives the screen depth occlusion; camera.css percentages remain the static/mobile fallback.
 // Model source and framing: ../3d/zv-e10-real/zv_e10_real_build.py and zv_e10_real_web.py (FRAME).
 //
-// Phones/tablets (≤1000px), browsers without WebGL and failed loads keep the static poster.
-// Three.js is only downloaded when the 3D view is actually used.
+// Phones keep their portrait reading view until the visitor chooses Explore.
 
 const DESKTOP = window.matchMedia('(min-width: 1001px)');
 const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -44,6 +45,8 @@ const WHEEL_ANGLE = { home: 0, contact: 0, projects: -Math.PI / 2, photos: Math.
 const camera = document.querySelector('.camera-v2 .camera');
 let started = false;
 let restoreInterface = () => {};
+const mobile = createMobileCamera(camera, DESKTOP, maybeStart);
+const useModel = () => DESKTOP.matches || mobile.open;
 
 function webglAvailable() {
   try {
@@ -55,26 +58,26 @@ function webglAvailable() {
 const endBoot = () => document.documentElement.classList.remove('camera-3d-boot');
 
 function maybeStart() {
-  if (started || !camera || !DESKTOP.matches) return;
-  if (!webglAvailable()) { endBoot(); return; }
+  if (started || !camera || !useModel()) return;
+  if (!webglAvailable()) { endBoot(); mobile.unavailable(); return; }
   started = true;
   // index.html adds html.camera-3d-boot before first paint (desktop, motion allowed) so the
   // overlay starts hidden for the intro turn; it removes the class itself after 2.5s.
-  const intro = !REDUCED.matches;
+  const intro = DESKTOP.matches && !REDUCED.matches;
   start({ intro }).catch(err => {
     console.warn('3D camera unavailable, using the still image.', err);
     endBoot();
     camera.classList.remove('camera-3d-intro', 'camera-3d-ready');
     restoreInterface();
+    mobile.unavailable();
   });
 }
 
 async function start({ intro }) {
-  const [THREE, { GLTFLoader }, { attachCameraInterface }, { attachCameraExtras }] = await Promise.all([
+  const [THREE, { GLTFLoader }, { attachCameraInterface }] = await Promise.all([
     import('three'),
     import('three/addons/loaders/GLTFLoader.js'),
     import('./camera-screen.js?v=sd-inline-2'),
-    import('./camera-extras.js?v=content-gallery-20261117-1'),
   ]);
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
@@ -182,6 +185,7 @@ async function start({ intro }) {
 
   function tick(now) {
     frame = 0;
+    if (!useModel()) { last = 0; return; }
     const dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016);
     last = now;
     let busy = false;
@@ -216,7 +220,10 @@ async function start({ intro }) {
       memoryCard.quaternion.copy(seatedCardRotation).multiply(cardSpin);
     } else if (introAnim) {
       const k = Math.min(1, (now - introAnim.start) / introAnim.duration);
-      const e = easeInOutCubic(k);
+      // A shallow wind-up and settle give the body weight without delaying input.
+      const e = k < .10 ? -.02 * easeInOutCubic(k / .10)
+        : k < .82 ? -.02 + 1.03 * easeInOutCubic((k - .10) / .72)
+        : 1 + .01 * (1 - easeInOutCubic((k - .82) / .18));
       turn.yaw = turn.targetYaw = introAnim.yaw * (1 - e);
       turn.pitch = turn.targetPitch = introAnim.pitch * (1 - e);
       if (k >= 1) { introAnim = null; turn.yaw = turn.pitch = turn.targetYaw = turn.targetPitch = 0; camera.classList.remove('camera-3d-intro'); }
@@ -258,15 +265,24 @@ async function start({ intro }) {
 
   // ---------------------------------------------------------------- sizing
   function resize() {
+    if (!useModel()) { surfaces.setEnabled(false); return; }
     const r = camera.getBoundingClientRect();
     if (!r.width || !r.height) return;
+    // Leave room for the extended lens when tilted on a small screen.
+    const framing = mobile.open ? 1.23 : 1;
+    view.right = FRAME.width * OVERSCAN * framing / 2;
+    view.top = FRAME.height * OVERSCAN * framing / 2;
+    view.left = -view.right;
+    view.bottom = -view.top;
+    view.updateProjectionMatrix();
     const w = r.width * OVERSCAN, h = r.height * OVERSCAN;
     // Cap the drawing buffer at about 6 megapixels: roughly what the canvas used at full width
     // before it overscanned, so the larger canvas costs no more to fill than the old one.
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(6e6 / (w * h))));
     renderer.setSize(w, h, false);
-    surfaces.setEnabled(DESKTOP.matches && !renderer.getContext().isContextLost());
+    surfaces.setEnabled(!renderer.getContext().isContextLost());
     surfaces.resize();
+    if (mobile.open) mobile.fit();
     request();
   }
   new ResizeObserver(resize).observe(camera);
@@ -326,7 +342,7 @@ async function start({ intro }) {
   }).observe(document.body, { attributes: true, attributeFilter: ['data-camera-view'] });
 
   // ---------------------------------------------------------------- explore arrows
-  // Two translucent arrows beside the body: the left one turns it a quarter turn at a time,
+  // Two arrows beside the body: the left one turns it a quarter turn at a time,
   // the top one tilts it to show the top plate. The chosen pose holds until changed.
   const rest = { yaw: 0, pitch: 0 };
   const TILT = -1.05;
@@ -334,8 +350,8 @@ async function start({ intro }) {
   const explore = document.createElement('div');
   explore.className = 'camera-explore';
   explore.innerHTML =
-    `<button type="button" class="camera-turn camera-turn-left" aria-label="Turn the camera">${arrowIcon('M19 12H5M11 6l-6 6 6 6')}</button>` +
-    `<button type="button" class="camera-turn camera-turn-top" aria-label="Tilt to see the top" aria-pressed="false">${arrowIcon('M12 19V5M6 11l6-6 6 6')}</button>` +
+    `<button type="button" class="camera-turn camera-turn-left" title="Turn the camera" aria-label="Turn the camera">${arrowIcon('M19 12H5M11 6l-6 6 6 6')}</button>` +
+    `<button type="button" class="camera-turn camera-turn-top" title="Tilt the camera" aria-label="Tilt to see the top" aria-pressed="false">${arrowIcon('M12 19V5M6 11l6-6 6 6')}</button>` +
     `<button type="button" class="camera-turn camera-turn-home" aria-label="Back to the screen" title="Back to the screen">${arrowIcon('M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11')}</button>`;
   const [turnButton, tiltButton, homeButton] = explore.children;
   const goTo = () => {
@@ -373,8 +389,8 @@ async function start({ intro }) {
   // into the pose chosen with the arrows (the rear view unless one was used).
   let dragging = null;
   camera.addEventListener('pointerdown', e => {
-    if (e.button !== 0 || introAnim || sdPose || !DESKTOP.matches ||
-        e.target.closest('.screen-bezel, .controls, .camera-reading-view, .camera-explore, .camera-extras, .sd-see-underside, .sd-hatch-controls')) return;
+    if (e.button !== 0 || introAnim || sdPose || !useModel() ||
+        e.target.closest('.screen-bezel, .controls, .camera-reading-view, .camera-explore, .camera-extras, .sd-see-underside, .sd-hatch-controls, .mobile-explore')) return;
     e.preventDefault();
     dragging = { x: e.clientX, y: e.clientY, yaw: turn.targetYaw, pitch: turn.targetPitch, id: e.pointerId };
     camera.setPointerCapture(e.pointerId);
@@ -399,7 +415,7 @@ async function start({ intro }) {
   };
   camera.addEventListener('pointerup', endDrag);
   camera.addEventListener('pointercancel', endDrag);
-  camera.addEventListener('lostpointercapture', endDrag);
+  camera.addEventListener('lostpointercapture', e => { if (e.target === camera) endDrag(e); });
 
   // Keyboard navigation always gets a stable reading pose before the browser chooses focus.
   function readingPose() {
@@ -409,21 +425,24 @@ async function start({ intro }) {
     tiltButton.setAttribute('aria-label', 'Tilt to see the top');
     pivot.rotation.set(0, 0, 0);
     extras?.reset();
-    camera.classList.remove('camera-3d-intro', 'camera-3d-turned');
+    camera.classList.remove('camera-3d-intro', 'camera-3d-turned', 'camera-exploring');
     canvas.classList.remove('is-dragging');
     camera.classList.remove('is-dragging');
     scene.updateMatrixWorld(true); surfaces.update(); request();
   }
+  for (const event of ['pointerdown','wheel','keydown']) {
+    document.addEventListener(event, () => { if (introAnim) readingPose(); }, {capture:true,passive:true});
+  }
   // A pose chosen with the arrows is kept while tabbing, so its controls can be reached.
   const exploring = () => rest.yaw !== 0 || rest.pitch !== 0;
   document.addEventListener('keydown', e => {
-    if (sdPose) return;
+    if (sdPose || mobile.open || !DESKTOP.matches) return;
     if (e.key === 'Escape') { readingPose(); return; }
     if (e.target.closest?.('.camera-explore, .camera-extras') || exploring()) return;
     if (['Tab', 'Enter', ' '].includes(e.key)) readingPose();
   }, true);
   camera.addEventListener('focusin', e => {
-    if (sdPose || e.target.closest('.camera-explore, .camera-extras, .sd-hatch-controls') || exploring()) return;
+    if (sdPose || !DESKTOP.matches || e.target.closest('.camera-explore, .camera-extras, .sd-hatch-controls') || exploring()) return;
     if (document.documentElement.dataset.navigation === 'keyboard') readingPose();
   });
   const endSDView = () => camera.dispatchEvent(new Event('sd-renderer-lost'));
@@ -441,9 +460,10 @@ async function start({ intro }) {
     endBoot();
     camera.classList.remove('camera-3d-ready', 'camera-3d-intro', 'camera-3d-turned');
     surfaces.setEnabled(false);
+    mobile.unavailable();
   });
   canvas.addEventListener('webglcontextrestored', () => {
-    camera.classList.add('camera-3d-ready'); readingPose(); resize();
+    camera.classList.add('camera-3d-ready'); readingPose(); resize(); mobile.ready();
   });
 
   if (hatch && memoryCard) {
@@ -485,7 +505,7 @@ async function start({ intro }) {
   }
 
   // ---------------------------------------------------------------- show it
-  camera.querySelector('.camera-shell').after(canvas);
+  camera.append(canvas);
   camera.append(explore);
   resize();
   renderer.compile(scene, view);
@@ -493,9 +513,17 @@ async function start({ intro }) {
   camera.classList.add('camera-3d-ready');
   if (intro && stillBooting) {
     camera.classList.add('camera-3d-intro');
-    introAnim = { start: performance.now(), duration: 1700, yaw: Math.PI * 0.78, pitch: 0.28 };
+    introAnim = { start: performance.now(), duration: 1120, yaw: Math.PI * 0.78, pitch: 0.28 };
   }
   endBoot();
+  mobile.connect({ resize, readingPose, extras, turnButton, tiltButton, homeButton,
+    showFace(face) {
+      if (camera.classList.contains('screen-flipped')) extras?.flipRear.click();
+      rest.yaw = face === 'side' ? Math.PI / 2 : 0;
+      rest.pitch = face === 'top' ? TILT : 0;
+      goTo();
+    }
+  });
   request();
 }
 

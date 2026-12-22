@@ -25,7 +25,7 @@ class Element {
   animations.push(animation);return animation;
  }
 }
-const globals=['document','window','Image','innerHeight','ResizeObserver'];
+const globals=['getComputedStyle','document','window','Image','innerHeight','ResizeObserver'];
 const originals=new Map(globals.map(name=>[name,Object.getOwnPropertyDescriptor(globalThis,name)]));
 const animations=[],images=[],nodes=new Map();
 const node=selector=>{if(!nodes.has(selector))nodes.set(selector,new Element());return nodes.get(selector);};
@@ -43,7 +43,7 @@ const stage=node('.mobile-photo-stage');
 stage.getBoundingClientRect=()=>({left:16,top:64,width:288,height:420,right:304,bottom:484});
 node('display-content').getBoundingClientRect=()=>({top:40,bottom:500});
 const reducedMotion=new Element();reducedMotion.matches=false;
-const values={document,window:new Element(),Image:TestImage,innerHeight:568,ResizeObserver:class {observe(){} disconnect(){}}};
+const values={getComputedStyle:()=>({backgroundColor:'black'}),document,window:new Element(),Image:TestImage,innerHeight:568,ResizeObserver:class {observe(){} disconnect(){}}};
 for(const [name,value] of Object.entries(values))Object.defineProperty(globalThis,name,{configurable:true,writable:true,value});
 const photos=[0,1].map(i=>({src:`photo-${i}.jpg`,title:`Photo ${i}`,alt:`Description ${i}`,year:'2026'}));
 let steps=[],closes=0;

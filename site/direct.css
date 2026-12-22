@@ -1,0 +1,219 @@
+@font-face {
+  font-family:Archivo;
+  font-weight:400 700;
+  font-stretch:75% 100%;
+  font-display:swap;
+  src:url("assets/fonts/archivo-latin.woff2") format("woff2");
+}
+/* Direct access — the same display area and camera geometry as production. */
+body.camera-v2 {
+  --hardware-accent:var(--lcd-red);
+  --camera-ink:var(--paper);
+  font-family:var(--lcd-font);
+  font-variant-numeric:tabular-nums;
+}
+.camera-v2 .lcd { --hit:var(--sd-hit-size,44px); --nav-height:max(52px,var(--hit)); color-scheme:dark; }
+/* A fading page stays out of layout and cannot intercept the next interaction. */
+.camera-v2 .lcd .lcd-view > .view.is-leaving {
+  position:absolute; inset:0; z-index:3; overflow:hidden; pointer-events:none;
+  background:var(--lcd-bg); opacity:0;
+}
+.camera-v2 .lcd :is(a,button,summary):focus-visible { outline-offset:-2px; }
+.camera-v2 .lcd :is(a,button):active { scale:.97; }
+.camera-v2 .lcd .lcd-cta:active { transform:none; }
+.camera-v2 .lcd :is(.lcd-cta,.lcd-plain,.contact-social-links a) { min-height:var(--hit); }
+.camera-v2 .lcd-cta { line-height:1.25; justify-content:center; }
+html:not(.js) .camera-v2 .lcd-nav { display:none; }
+
+.project-photo { position:relative; min-width:0; min-height:0; overflow:hidden; }
+.project-photo:is([data-image-loading],.image-failed)::after {
+  content:'Loading photo'; position:absolute; inset:0; display:grid; place-items:center;
+  color:var(--lcd-soft); font-size:15px; background:var(--lcd-raise);
+}
+.project-photo.image-failed::after { content:'Photo unavailable'; }
+.camera-v2 .lcd-nav { justify-content:space-evenly; gap:0; height:var(--nav-height); padding-inline:10px; }
+.camera-v2 .lcd-nav button { font-stretch:95%; font-size:16px; padding:0 14px; font-weight:550; }
+.camera-v2 .lcd-nav button[aria-current=page]::after { left:14px; right:14px; }
+
+.camera-v2 .lcd-movie .lcd-watch { color:var(--lcd-ink); text-decoration:underline; text-underline-offset:4px; }
+
+/* Each project has a stable position, a single image and an action. */
+@media(min-width:1001px){
+  .camera-v2 .lcd-list {
+    inset:0 0 var(--nav-height); padding:24px 24px 20px;
+    grid-template-columns:260px 1fr; grid-template-rows:auto minmax(0,1fr); gap:20px 24px;
+  }
+  .camera-v2 .lcd-list li button { min-height:var(--hit); font-size:27px; gap:10px; }
+  .camera-v2 .lcd-list li button:hover { color:var(--lcd-ink); }
+  .project-detail { display:contents; }
+  .project-photo { grid-column:2; grid-row:1/-1; }
+  .project-photo.outgoing { pointer-events:none; }
+  .project-copy { grid-area:2 / 1; overflow-y:auto; scrollbar-width:thin; }
+  .camera-v2 :is(.lcd-live,.lcd-contact,.lcd-page,.lcd-resume) { bottom:var(--nav-height); }
+}
+.project-copy { display:flex; flex-direction:column; align-items:flex-start; justify-content:space-between; gap:16px; }
+.project-copy p { color:var(--lcd-ink); line-height:1.45; font-size:17px; text-wrap:pretty; }
+.project-photo { background:var(--lcd-raise); }
+.project-photo img { width:100%; height:100%; display:block; object-fit:cover; }
+.project-photo[data-image=studio-stack] img { object-fit:contain; }
+.project-photo[data-image=jennas-recipes] img { object-position:50% 0; }
+.camera-v2 .lcd-menu[data-preview=projects] #menu-preview-image { object-position:center; }
+
+/* The portrait video and the four photographs fit in one view. */
+.camera-v2 .lcd-page .lcd-tabs { height:max(52px,var(--hit)); }
+.camera-v2 .lcd-page .lcd-tabs button { min-width:var(--hit); font-size:16px; font-stretch:90%; }
+.camera-v2 .lcd-sd-swap { font-size:16px; font-weight:550; min-height:var(--hit); }
+.camera-v2 .lcd-sd-swap svg { stroke-width:1.75; }
+.camera-v2 .lcd-sd-swap svg:last-child { width:16px; }
+.camera-v2 .sd-lcd-choices { background:var(--lcd-raise); }
+.camera-v2 .sd-lcd-choices button[aria-current], .camera-v2 .sd-hatch-controls button[aria-current] { color:var(--lcd-ink); font-weight:650; }
+.camera-v2 .sd-lcd-choices button[aria-current]::after, .camera-v2 .sd-hatch-controls button[aria-current]::after { background:var(--lcd-red); }
+.camera-v2 .lcd-index .lcd-thumbs.is-portfolio {
+  grid-template-columns: minmax(0,1.1fr) repeat(2,minmax(0,1.2fr));
+  grid-template-rows:repeat(2,minmax(0,1fr)); gap:10px; overflow:hidden;
+}
+.camera-v2 .lcd-index .lcd-thumbs.is-portfolio button { aspect-ratio:auto; min-height:44px; min-width:44px; }
+.camera-v2 .lcd-thumbs.is-portfolio .lcd-video-tile { grid-row:span 2; }
+.camera-v2 .lcd-thumbs button[aria-current=true] { outline:none; }
+.camera-v2 .lcd-thumbs button[aria-current=true]::before {
+  content:''; position:absolute; height:3px; left:0; right:0; bottom:-5px; background:var(--lcd-red);
+}
+.camera-v2 .lcd .lcd-thumbs button:focus-visible { outline:2px solid white; outline-offset:-3px; }
+.camera-v2 .lcd-thumbs .lcd-play-badge { background:none; filter:drop-shadow(0 1px 4px #000); }
+.camera-v2 .lcd-thumbs .lcd-play-badge svg { width:32px; height:32px; }
+.camera-v2 .lcd-index-cap { left:24px; right:24px; }
+.camera-v2 .lcd-index-cap span:first-child { font-weight:600; }
+.camera-v2 .lcd-index-cap span { white-space:nowrap; text-overflow:ellipsis; overflow:hidden; }
+.camera-v2 .lcd-index-cap span:last-child { flex:none; }
+
+/* Document access is independent of Google Docs loading. */
+.camera-v2 .lcd-resume { grid-template-rows:auto minmax(0,1fr); row-gap:16px; }
+.camera-v2 .lcd-resume-top { padding:14px 24px 0; gap:20px; }
+.camera-v2 .lcd-resume-top h1 { font-size:30px; font-stretch:95%; }
+.camera-v2 .lcd-resume-top .lcd-plain { display:flex; gap:4px; align-items:center; text-decoration-color:currentColor; text-decoration-thickness:1px; }
+.camera-v2 .lcd-doc.resume-viewer { margin:0 24px 8px; border-radius:0; background:var(--lcd-raise); }
+.camera-v2 .lcd-doc .resume-loading { padding:12px; text-align:center; }
+
+/* Center the contact actions in the space above the fixed navigation. */
+.camera-v2 .lcd-contact {
+  display:flex; flex-direction:column; justify-content:center; align-items:center;
+  text-align:center; padding:24px;
+}
+.camera-v2 .lcd-contact h1 { font-size:40px; font-stretch:95%; }
+.camera-v2 .lcd-contact p { margin-top:8px; font-size:18px; color:var(--lcd-soft); text-wrap:balance; }
+.contact-email { display:flex; align-items:center; margin-top:32px; gap:12px; width:min(100%,320px); }
+.camera-v2 .contact-email .lcd-cta { margin:0; min-width:0; flex:1; }
+.camera-v2 .contact-email button { display:grid; place-items:center; width:var(--hit); min-height:var(--hit); flex:none; }
+.camera-v2 .contact-email button svg { grid-area:1/1; width:22px; height:22px; transition:opacity .15s,filter .15s; }
+.contact-email button:not(.copied) svg:last-child,.contact-email button.copied svg:first-child { opacity:0; filter:blur(2px); }
+.copy-status { min-height:24px; margin-top:6px; color:var(--lcd-soft); font-size:14px; }
+.camera-v2 .lcd-contact .lcd-links { justify-content:center; gap:12px 32px; margin-top:10px; }
+.camera-v2 .contact-social-links a { text-decoration-color:currentColor; text-decoration-thickness:1px; }
+@media (max-width:1000px){
+  .js .camera-v2 .lcd[data-nav=on] .lcd-nav { display:flex; flex:none; min-height:48px; height:48px; gap:0; padding:2px; }
+  .camera-v2 .lcd-nav button { padding:0 4px; font-size:14px; min-width:44px; }
+  .camera-v2 .lcd-nav button[aria-current=page]::after { left:4px; right:4px; }
+  .camera-v2 .mobile-projects { padding:4px var(--mobile-gutter); }
+  .camera-v2 .mobile-projects details { margin:0; }
+  .camera-v2 .mobile-projects summary { font-size:20px; }
+  .camera-v2 .mobile-project-detail { padding:4px 0 8px; }
+  .camera-v2 .mobile-project-detail .project-photo { height:clamp(88px,calc(82vw - 188px),210px); }
+  .camera-v2 .mobile-project-detail img { height:100%; margin:0; object-position:50% 46%; }
+  .camera-v2 .mobile-project-detail [data-image=studio-stack] img { object-fit:cover; object-position:50% 23%; }
+  .camera-v2 .mobile-project-detail [data-image=jennas-recipes] img { object-position:center top; }
+  .project-copy { margin-top:10px; gap:10px; }
+  .project-copy p { font-size:15px; line-height:1.4; }
+  .camera-v2 .project-copy .lcd-cta { margin:0; }
+  .camera-v2 .lcd-page .lcd-tabs { padding:0 10px; height:44px; min-height:44px; justify-content:start; gap:4px; }
+  .camera-v2 .lcd-page .lcd-tabs button { font-size:14px; padding:0 4px; justify-content:center; }
+  .camera-v2 .lcd-page .lcd-tabs .is-on::after { inset-inline:6px; bottom:5px; }
+  .camera-v2 .lcd-sd-swap { font-size:14px; gap:4px; right:10px; top:4px; padding:0 4px; }
+  .camera-v2 .lcd-index { padding:4px 0 0; }
+  .camera-v2 .lcd-index .lcd-thumbs.is-portfolio {
+    grid-template-columns:repeat(3,minmax(0,1fr)); grid-template-rows:repeat(2,minmax(0,1fr)) minmax(0,1.45fr); gap:8px; padding:10px 14px;
+  }
+  .camera-v2 .lcd-thumbs.is-portfolio .lcd-video-tile { grid-row:span 2; grid-column:span 2; }
+  .camera-v2 .lcd-thumbs.is-portfolio button:nth-child(4) { grid-column:span 2; }
+  .camera-v2 .lcd-index-cap { display:flex; left:auto; right:auto; padding:2px 14px 8px; font-size:14px; }
+  .camera-v2 .lcd-index-cap span:nth-child(2) { display:none; }
+  .camera-v2 .lcd-resume-top { display:grid; grid-template-columns:auto auto; justify-content:space-between; gap:10px 4px; padding:18px var(--mobile-gutter) 0; }
+  .camera-v2 .lcd-resume-top h1 { grid-column:1/-1; margin:0; }
+  .camera-v2 .lcd-resume-top :is(.lcd-plain,.lcd-cta) { font-size:14px; gap:4px; }
+  .camera-v2 .lcd-resume-top .lcd-cta { padding:10px; }
+  .camera-v2 .lcd-doc.resume-viewer { height:auto; aspect-ratio:8.5/11; margin:0 var(--mobile-gutter) 12px; }
+  .camera-v2 .lcd-view > .view:has(.lcd-contact) { height:100%; container:contact / size; }
+  .camera-v2 .lcd-contact { min-height:100%; padding:16px var(--mobile-gutter); }
+  .camera-v2 .lcd-contact h1 { font-size:clamp(30px,10cqw,38px); }
+  .camera-v2 .lcd-contact p { font-size:16px; line-height:1.45; }
+  .contact-email { width:min(100%,292px); gap:8px; margin-top:clamp(22px,8cqh,42px); }
+  .camera-v2 .contact-email .lcd-cta { padding:12px 8px; font-size:16px; }
+  .camera-v2 .lcd-contact .lcd-links {
+    display:grid; grid-template-columns:max-content max-content;
+    gap:clamp(4px,3cqh,16px) clamp(20px,14cqw,54px);
+    margin-top:clamp(0px,9cqh - 30px,18px);
+  }
+  .camera-v2 .lcd-menu { transform-origin:right bottom; }
+}
+@container (max-width:533px) {
+  .camera-v2 .lcd-nav button { font-size:13px; font-stretch:85%; padding:0 2px; }
+  .camera-v2 .lcd-page .lcd-tabs { padding:0 4px; gap:0; }
+  .camera-v2 .lcd-sd-swap { right:5px; gap:2px; }
+  .camera-v2 .lcd-sd-swap svg:first-child { display:none; }
+  .camera-v2 .lcd-resume-top .lcd-cta svg { display:none; }
+}
+@container contact (max-width:300px) {
+  .camera-v2 .contact-email .lcd-cta svg { display:none; }
+  .camera-v2 .contact-email .lcd-cta { font-size:15px; }
+  .camera-v2 .lcd-contact .lcd-links { font-size:15px; column-gap:24px; }
+}
+/* A short LCD can fit all four networks in a single row. */
+@container contact (orientation:landscape) {
+  .camera-v2 .lcd-contact { padding:6px 8px; }
+  .camera-v2 .lcd-contact h1 { font-size:clamp(22px,11cqh,32px); }
+  .camera-v2 .lcd-contact p { max-width:none; margin-top:4px; font-size:14px; line-height:1.25; }
+  .contact-email { margin-top:clamp(8px,10cqh - 10px,22px); }
+  .camera-v2 .contact-email .lcd-cta { padding-block:8px; font-size:15px; }
+  .copy-status { min-height:20px; margin-top:0; font-size:13px; line-height:20px; }
+  .camera-v2 .lcd-contact .lcd-links {
+    margin-top:0; grid-template-columns:repeat(4,1fr); width:min(100%,400px); gap:0;
+  }
+  .camera-v2 .contact-social-links a {
+    flex-direction:column; justify-content:center; gap:3px; font-size:13px;
+    text-underline-offset:3px;
+  }
+}
+@container contact (max-height:174px) {
+  .camera-v2 .lcd-contact { padding-block:0; }
+  .camera-v2 .lcd-contact h1 { line-height:1.1; }
+  .camera-v2 .lcd-contact p { font-size:13px; font-stretch:92%; }
+  .contact-email { margin-top:4px; }
+  .copy-status { min-height:16px; line-height:16px; }
+}
+@media (min-width:1001px){
+  .camera-v2 .lcd :is(.lcd-all,.lcd-arrow,.lcd-menu li button) { min-height:var(--hit); min-width:var(--hit); }
+  .camera-v2 .lcd-thumbs { top:max(54px,var(--hit)); }
+  .camera-v2 .lcd-sd-swap { top:0; }
+  .camera-v2 .lcd-thumbs:not(.is-portfolio,.is-many) { grid-template-columns:repeat(2,minmax(0,1fr)); width:75%; margin-inline:auto; grid-template-rows:repeat(2,minmax(0,1fr)); }
+  .camera-v2 .lcd-thumbs:not(.is-portfolio,.is-many)>button { aspect-ratio:auto; min-height:var(--hit); }
+  .camera-v2 .lcd-thumbs.is-short { grid-template-rows:minmax(0,1fr); }
+}
+@media (min-width:1001px) and (max-width:1280px){
+  .camera-v2 .lcd-list { padding-block:12px; gap:10px 20px; grid-template-columns:278px 1fr; }
+  .project-copy { gap:8px; }
+  .project-copy p { line-height:1.3; }
+  .camera-v2 .lcd-nav button,.camera-v2 .lcd-cta { font-size:18px; }
+}
+@media (max-width:355px) {
+  .camera-v2 .mobile-projects summary { min-height:44px; font-size:18px; }
+  .project-copy { margin-top:8px; gap:8px; }
+  .project-copy p { font-size:14px; line-height:1.35; }
+  .camera-v2 .mobile-project-detail .project-photo { height:82px; }
+}
+@media (prefers-reduced-motion:reduce){
+  .camera-v2 .lcd :is(a,button):active { scale:none; }
+  .contact-email button svg { filter:none; }
+}
+.camera-v2 .collection-title { display:flex; align-items:center; min-height:max(52px,var(--hit)); padding-inline:24px; font-size:20px; font-weight:600; }
+@media (max-width:1000px){
+  .camera-v2 .collection-title { flex:none; min-height:44px; padding-inline:14px; font-size:18px; }
+}

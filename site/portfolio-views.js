@@ -1,3 +1,4 @@
+export const photoThumb=src=>src.replace('photography/','photography/thumbs/').replace(/\.jpg$/,'.webp');
 import { extraMemoryCards } from './sd-cards.js?v=card-collections-1';
 import { socialIcons } from './social-icons.js?v=contact-socials-20261117-1';
 import { sections } from './sections.js?v=content-names-20261117-1';
@@ -7,7 +8,8 @@ const YOUTUBE='https://www.youtube.com/@RogerMcKenzie1';
 const RESUME='https://docs.google.com/document/d/15JX0X1Reny-b6ptbkC4ADLikTLXrJYg3';
 const svg=d=>`<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const ICON={
- menu:svg('<path d="M4 7h16M4 12h16M4 17h16"/>'),
+ copy:svg('<rect x="9" y="9" width="11" height="12" rx="2"/><path d="M15 6V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h1"/>'),
+ check:svg('<path d="m4 12 5 5L20 6"/>'),
  out:svg('<path d="M7 17 17 7M9 7h8v8"/>'),
  left:svg('<path d="m15 6-6 6 6 6"/>'),
  right:svg('<path d="m9 6 6 6-6 6"/>'),
@@ -24,8 +26,6 @@ const contactProfiles=[{"id":"linkedin","label":"LinkedIn","url":"https://www.li
 const contactIconsHTML=contactProfiles.map(profile=>socialIcons[profile.id]).join('');
 const contactSocialLinks=`<div class="lcd-links contact-social-links">${contactProfiles.map(profile=>`<a href="${profile.url}" ${external}>${socialIcons[profile.id]}<span>${profile.label}</span></a>`).join('')}</div>`;
 
-// Grids use the 640px copy; the photo viewer opens the original.
-const photoThumb=src=>src.replace('photography/','photography/thumbs/').replace(/\.jpg$/,'.webp');
 const photos=[
  {src:'assets/photography/sunset-cathedral.jpg',alt:'Orange sunset over a cathedral silhouette and city rooftops',title:'Cathedral sunset',location:'Washington, DC',year:'2026'},
  {src:'assets/photography/terrace-lights.jpg',alt:'Rooftop terrace with string lights over a city at night',title:'Terrace lights',location:'',year:'2026'},
@@ -51,43 +51,87 @@ function insertMemoryCard(id){
 }
 const lists={
  projects:{label:sections.projects,items:[
-  {"name":"Home Server","text":"A home-server build using a Dell OptiPlex. I’m documenting the hardware upgrades and exploring virtual machines, game storage and backups.","meta":"Intel Core i3-8100T, 16 GB RAM, 256 GB SATA SSD + 512 GB NVMe SSD","url":"https://github.com/RogerMcKenzie/home-server","cta":"View the build"},
-  {"name":"Studio Stack","text":"I lead development of a production-grade platform for creative teams, projects and equipment. Originally built for The Agency at UF, it now serves external clients with shared workspaces, role-based access and production workflows.","meta":"TypeScript, React, Next.js, AWS Amplify, Cognito, API Gateway, Lambda, Amazon RDS for PostgreSQL, S3, SES, SNS and CloudWatch","url":"https://github.com/The-Agency-at-UF/studiostack","cta":"View on GitHub"},
-  {"name":"Jenna’s Recipes","img":"assets/jennas-recipes.webp","text":"A mock client website featuring Jenna’s favorite recipes, Gemini-generated recipes from ingredients and Spoonacular search. It also includes a kitchenware demo store with a shopping cart saved between visits.","meta":"React, TypeScript, MUI, Gemini, Spoonacular","url":"https://jennarecipes.vercel.app","cta":"Open the app"}
- ]}
+  {
+    "id": "home-server",
+    "name": "Home Server",
+    "img": "assets/home-server.webp",
+    "alt": "My open OptiPlex with the fan lifted above the motherboard",
+    "text": "I upgraded my Dell server with RAM and drives from a broken laptop.",
+    "url": "https://github.com/RogerMcKenzie/home-server",
+    "cta": "See the build"
+  },
+  {
+    "id": "studio-stack",
+    "name": "Studio Stack",
+    "img": "assets/studio-stack.webp",
+    "alt": "Selecting a camera, a light and a microphone in Studio Stack",
+    "text": "I built the backend that lets production crews at UF reserve camera gear.",
+    "url": "https://main.dxs0q7vrz4oko.amplifyapp.com/about/",
+    "cta": "See the app"
+  },
+  {
+    "id": "jennas-recipes",
+    "name": "Jenna’s Recipes",
+    "img": "assets/jennas-recipes.webp",
+    "alt": "Jenna’s Recipes website",
+    "text": "I built a recipe finder that suggests meals from what’s in your kitchen.",
+    "url": "https://jennarecipes.vercel.app",
+    "cta": "Try the app"
+  }
+]}
 };
 const menuPreviews={
- projects:{img:'assets/jennas-recipes.webp',text:''},
- photos:{img:photoThumb(photos[0].src),text:''},
+ projects:{img:lists.projects.items[0].img,text:''},
+ photos:{img:'assets/photography/thumbs/sunset-cathedral.webp',text:''},
  resume:{document:`${RESUME}/preview`,text:''},
- contact:{img:'assets/favicon-512.webp',text:EMAIL}
+ contact:{img:'assets/profile-1080.webp',text:EMAIL}
 };
 
-function mobileListView(kind,{listIndex}){
- const {label,items}=lists[kind];
- return `<section class="mobile-projects mobile-page"><h1>${label}</h1>${items.map((item,i)=>`<details data-project="${i}" ${i===listIndex.projects?'open':''}><summary>${item.name}${ICON.expand}</summary><div class="mobile-project-detail">${previewHTML(item)}</div></details>`).join('')}</section>`;
+function homeView(){
+ return `<section class="lcd-live">
+  <div class="home-portrait" data-image-loading>
+   <img class="lcd-feed" src="assets/profile-1080.webp" alt="Roger McKenzie" width="1024" height="932" fetchpriority="high" draggable="false">
+  </div>
+  <div class="lcd-who">
+   <h1>Roger <span>McKenzie</span></h1>
+   <p>I build apps, take photos and make videos<span class="home-location"> in Gainesville, Florida</span>.</p>
+   <a class="lcd-cta" href="mailto:${EMAIL}">${ICON.mail}Email me</a>
+  </div>
+ </section>`;
 }
 
-function homeView(){
- return `<div class="lcd-live"><img class="lcd-feed" src="assets/profile.jpg" srcset="assets/profile-1080.webp 1080w, assets/profile.jpg 1512w" sizes="(max-width:1000px) 360px, 100vw" alt="Roger McKenzie" width="1512" height="1375" fetchpriority="high"><span class="lcd-status lcd-shadow" aria-hidden="true"><span class="lcd-rec"></span><span class="lcd-batt"><b></b></span></span><div class="lcd-focus" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div class="lcd-who lcd-shadow"><h1>Roger McKenzie</h1><p>Software developer and content creator</p></div><button class="lcd-menu-btn" data-open-menu aria-haspopup="true">${ICON.menu}Menu</button></div>`;
+function projectImage(item){
+ return `<div class="project-photo" data-image-loading data-image="${item.id}">
+  <img src="${item.img}" alt="${item.alt}" draggable="false">
+ </div>`;
+}
+function projectCopy(item){
+ return `<div class="project-copy"><p>${item.text}</p>
+  <a class="lcd-cta" href="${item.url}" ${external}>${item.cta}${ICON.out}</a></div>`;
 }
 function previewHTML(item){
- return (item.img?`<img src="${item.img}" alt="" width="262" height="157" loading="lazy">`:'')
-  +`<p>${item.text}</p>`
-  +(item.meta?`<p class="lcd-meta">${item.meta}</p>`:'')
-  +(item.url?`<a class="lcd-cta" href="${item.url}" ${external}>${item.cta}${ICON.out}</a>`:'');
+ return projectImage(item)+projectCopy(item);
 }
 function listView(kind,{listIndex,mobile}){
- if(mobile)return mobileListView(kind,{listIndex});
- const {label,items}=lists[kind];const index=listIndex[kind];
- return `<div class="lcd-list" data-list="${kind}"><h1 class="lcd-sr">${label}</h1><ul aria-label="${label}">${items.map((item,i)=>`<li><button data-item="${i}" aria-current="${i===index}">${item.name}</button></li>`).join('')}</ul><div class="lcd-preview" aria-live="polite">${previewHTML(items[index])}</div></div>`;
+ const {label,items}=lists[kind],index=listIndex[kind];
+ if(mobile)return `<section class="mobile-projects mobile-page"><h1 class="lcd-sr">${label}</h1>
+  ${items.map((item,i)=>`<details data-project="${i}" ${i===index?'open':''}>
+    <summary>${item.name}${ICON.expand}</summary>
+    <div class="mobile-project-detail">${previewHTML(item)}</div>
+   </details>`).join('')}
+ </section>`;
+ return `<section class="lcd-list" data-list="${kind}">
+  <h1 class="lcd-sr">${label}</h1>
+  <ul aria-label="${label}">${items.map((item,i)=>`<li><button data-item="${i}" aria-current="${i===index}">${item.name}</button></li>`).join('')}</ul>
+  <div class="project-detail" aria-live="polite">${previewHTML(items[index])}</div>
+ </section>`;
 }
 function photoPlace(p){return [p.location,p.year].filter(Boolean).join('<br>');}
 function slideshowView({photoIndex,photoTab}){
  const p=photos[photoIndex],n=photoIndex+1;
- const place=[p.location,p.year].filter(Boolean).join(' · ');
+ const place=[p.location,p.year].filter(Boolean).join(', ');
  return `<div class="lcd-show lcd-photo-playback">
-  <button type="button" class="lcd-show-img lcd-photo-zoom" aria-label="Zoom in on ${p.alt}" aria-disabled="true"><img src="${p.src}" alt="${p.alt}" width="${p.width??1574}" height="${p.height??2200}" draggable="false"></button>
+  <button type="button" class="lcd-show-img lcd-photo-zoom" data-viewing="${photoIndex}" aria-label="Zoom in on ${p.alt}" aria-disabled="true"><img src="${p.src}" alt="${p.alt}" width="${p.width??1574}" height="${p.height??2200}" draggable="false"></button>
   <footer class="lcd-photo-controls">
    <div class="lcd-photo-caption"><h1>${p.title}</h1>${place?`<p class="lcd-place">${place}</p>`:''}</div>
    <div class="lcd-photo-actions">
@@ -111,7 +155,8 @@ function selectedContentIndex({photoTab,allIndex=0,videoIndex,photoIndex}){
 function indexCaption(state){
  const items=contentItems(state),index=selectedContentIndex(state),p=items[index]?.item;
  if(!p)return '';
- return `<span>${p.title}</span><span class="lcd-dim">${p.year}</span><span class="lcd-dim">${index+1} / ${items.length}</span>`;
+ const place=[p.location,p.year&&!p.title.includes(p.year)?p.year:''].filter(Boolean).join(', ');
+ return `<span>${p.title}</span><span class="lcd-dim">${place}</span><span class="lcd-dim">${index+1} / ${items.length}</span>`;
 }
 const videoThumb=v=>`https://i.ytimg.com/vi/${v.id}/${v.vertical?'oardefault':'maxresdefault'}.jpg`;
 function thumbsHTML(state){
@@ -126,31 +171,56 @@ function thumbsHTML(state){
  return tiles.join('');
 }
 function indexView(state){
- const {photoTab}=state,labels={all:'All content',videos:'Videos',photos:'Photos'},icons={all:ICON.grid,videos:ICON.video,photos:ICON.photo};
+ const {photoTab}=state,labels={all:'All',videos:'Videos',photos:'Photos'};
  const items=contentItems(state);
  const archive=activeCard.id!=='all'&&items.length;
- const gridClass=archive?(items.length>4?' is-many':items.length<3?' is-short':''):'';
- return `<div class="lcd-page lcd-index" data-content-filter="${photoTab}"><h1 class="lcd-sr">${sections.photos}</h1><div class="lcd-tabs lcd-narrow" role="tablist" aria-label="Content type">${contentTabs.map(tab=>`<button id="content-tab-${tab}" role="tab" data-photo-tab="${tab}" aria-controls="content-panel" aria-selected="${photoTab===tab}" tabindex="${photoTab===tab?'0':'-1'}" class="${photoTab===tab?'is-on':''}">${icons[tab]}${labels[tab]}</button>`).join('')}</div><button type="button" class="lcd-sd-swap" data-swap-sd aria-expanded="false" aria-controls="sd-lcd-choices" aria-label="Swap SD card, ${activeCard.name} inserted" title="Swap SD card"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h8l4 4v14H5V5l2-2Z"/><path d="M9 6v4m3-4v4m3-3v3"/></svg><span>SD<span class="lcd-sd-word"> card</span></span></button><div id="content-panel" class="lcd-thumbs${gridClass}" role="tabpanel" aria-labelledby="content-tab-${photoTab}">${thumbsHTML(state)}</div><div class="lcd-index-cap" aria-live="polite">${indexCaption(state)}</div></div>`;
+ const gridClass=photoTab==='all'&&videos.length===1&&photos.length===4?' is-portfolio':archive?(items.length>4?' is-many':items.length<3?' is-short':''):'';
+ const filters=videos.length&&photos.length;
+ const tabs=filters?`<div class="lcd-tabs lcd-narrow" role="tablist" aria-label="Content type">${contentTabs.map(tab=>`<button id="content-tab-${tab}" role="tab" data-photo-tab="${tab}" aria-controls="content-panel" aria-selected="${photoTab===tab}" tabindex="${photoTab===tab?'0':'-1'}" class="${photoTab===tab?'is-on':''}">${labels[tab]}</button>`).join('')}</div>`:
+  `<h2 class="collection-title" id="collection-title">${videos.length?'Videos':'Photos'}</h2>`;
+ const panel=filters?`role="tabpanel" aria-labelledby="content-tab-${photoTab}"`:'role="region" aria-labelledby="collection-title"';
+ return `<div class="lcd-page lcd-index" data-content-filter="${photoTab}"><h1 class="lcd-sr">${sections.photos}</h1>
+  ${tabs}
+  <button type="button" class="lcd-sd-swap" data-swap-sd aria-expanded="false" aria-controls="sd-lcd-choices" aria-label="${activeCard.name}, switch SD card collection" title="Switch collection"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h8l4 4v14H5V5l2-2Z"/><path d="M9 6v4m3-4v4m3-3v3"/></svg><span>${activeCard.name}</span>${ICON.expand}</button>
+  <div id="content-panel" class="lcd-thumbs${gridClass}" ${panel}>${thumbsHTML(state)}</div>
+  <div class="lcd-index-cap" aria-live="polite">${indexCaption(state)}</div></div>`;
 }
-function resumeView({mobile}){
- if(mobile)return `<section class="mobile-resume mobile-page"><h1>${sections.resume}</h1><div class="lcd-doc resume-viewer" data-loading><span class="resume-loading" role="status">Loading résumé</span><iframe class="resume-frame" src="${RESUME}/preview" title="Roger McKenzie’s résumé" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div><div class="mobile-resume-actions"><a class="lcd-plain" href="${RESUME}/edit" ${external}>Open résumé${ICON.out}</a><a class="lcd-cta" href="${RESUME}/export?format=pdf">Download PDF${ICON.download}</a></div></section>`;
- return `<div class="lcd-resume"><div class="lcd-resume-top"><h1>${sections.resume}</h1><a class="lcd-plain" href="${RESUME}/edit" ${external}>Open résumé</a><a class="lcd-cta" href="${RESUME}/export?format=pdf">${ICON.download}Download PDF</a></div><div class="lcd-doc resume-viewer" data-loading><span class="resume-loading" role="status">Loading résumé</span><iframe class="resume-frame" src="${RESUME}/preview" title="Roger McKenzie’s résumé" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div></div>`;
+function resumeView(){
+ const doc=`<div class="lcd-doc resume-viewer" data-loading>
+  <span class="resume-loading" role="status">Loading résumé</span>
+  <iframe class="resume-frame" src="${RESUME}/preview" title="Roger McKenzie’s résumé" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+ </div>`;
+ const actions=`<a class="lcd-plain" aria-label="Open résumé in Google Docs" href="${RESUME}/edit" ${external}>Open<span class="document-name"> résumé</span>${ICON.out}</a>
+  <a class="lcd-cta" href="${RESUME}/export?format=pdf">Download PDF${ICON.download}</a>`;
+ return `<section class="lcd-resume">
+  <div class="lcd-resume-top"><h1>${sections.resume}</h1>${actions}</div>
+  ${doc}
+ </section>`;
 }
 function contactView(){
- return `<div class="lcd-contact"><h1>Email me about internships, collaborations or photo work</h1><a class="lcd-cta" href="mailto:${EMAIL}">${ICON.mail}${EMAIL}</a>${contactSocialLinks}</div>`;
+ return `<section class="lcd-contact">
+  <h1>Get in touch</h1>
+  <p>Email me about internships, software or photography.</p>
+  <div class="contact-email">
+   <a class="lcd-cta" href="mailto:${EMAIL}">${ICON.mail}${EMAIL}</a>
+   <button type="button" data-copy-email="${EMAIL}" aria-label="Copy email address" title="Copy email address">${ICON.copy}${ICON.check}</button>
+  </div>
+  <span class="copy-status" role="status"></span>
+  ${contactSocialLinks}
+ </section>`;
 }
 function videoView({videoIndex,photoTab}){
  const v=videos[videoIndex],n=videoIndex+1,many=videos.length>1;
- return `<div class="lcd-show lcd-movie"><div class="lcd-show-img${v.vertical?' is-vertical':''}"><button class="lcd-poster" data-play-video aria-label="Play ${v.title}"><img src="${videoThumb(v)}" alt="" draggable="false"><span class="lcd-play-badge is-large">${ICON.play}</span></button></div><div class="lcd-show-side is-left lcd-narrow"><span class="lcd-file">${ICON.play}C${String(n).padStart(4,'0')}.MP4</span><h1>${v.title}</h1><span class="lcd-place">${photoPlace(v)}</span></div><div class="lcd-show-side is-right lcd-narrow"><span>${n} / ${videos.length}</span><div class="lcd-bars" aria-hidden="true">${videos.map((_,i)=>`<i class="${i===videoIndex?'is-on':''}"></i>`).join('')}</div><a class="lcd-all lcd-watch" href="https://www.youtube.com/watch?v=${v.id}" ${external}>Watch on YouTube${ICON.out}</a><button class="lcd-all" data-photo-mode="index">${ICON.grid}${photoTab==='all'?'Back to content':'All videos'}</button></div>${many?`<button class="lcd-arrow is-prev" data-video-step="-1" aria-label="Previous video">${ICON.left}</button><button class="lcd-arrow is-next" data-video-step="1" aria-label="Next video">${ICON.right}</button>`:''}</div>`;
+ return `<div class="lcd-show lcd-movie"><div class="lcd-show-img${v.vertical?' is-vertical':''}"><button class="lcd-poster" data-play-video aria-label="Play ${v.title}"><img src="${videoThumb(v)}" alt="" draggable="false"><span class="lcd-play-badge is-large">${ICON.play}</span></button></div><div class="lcd-show-side is-left lcd-narrow"><h1>${v.title}</h1><span class="lcd-place">${photoPlace(v)}</span></div><div class="lcd-show-side is-right lcd-narrow">${many?`<span>${n} / ${videos.length}</span>`:''}<a class="lcd-all lcd-watch" href="https://www.youtube.com/watch?v=${v.id}" ${external}>Watch on YouTube${ICON.out}</a><button class="lcd-all" data-photo-mode="index">${ICON.grid}${photoTab==='all'?'Back to content':'All videos'}</button></div>${many?`<button class="lcd-arrow is-prev" data-video-step="-1" aria-label="Previous video">${ICON.left}</button><button class="lcd-arrow is-next" data-video-step="1" aria-label="Next video">${ICON.right}</button>`:''}</div>`;
 }
 function viewHTML(view,state){
  const {photoMode}=state;
  if(view==='home')return homeView(state);
  if(view==='projects')return listView(view,state);
  if(view==='photos')return photoMode==='index'?indexView(state):photoMode==='play'?videoView(state):slideshowView(state);
- if(view==='resume')return resumeView(state);
+ if(view==='resume')return resumeView();
  return contactView();
 }
 
 
-export { photoThumb, activeCard, memoryCards, insertMemoryCard, contentTabs, contentItems, selectedContentIndex, contactProfiles, contactIconsHTML, photos, videos, lists, menuPreviews, previewHTML, slideshowView, indexCaption, viewHTML };
+export { activeCard, memoryCards, insertMemoryCard, contentTabs, contentItems, selectedContentIndex, contactProfiles, contactIconsHTML, photos, videos, lists, menuPreviews, previewHTML, slideshowView, indexCaption, viewHTML };
