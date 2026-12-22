@@ -134,9 +134,7 @@ function homeView(){
 
 function projectImage(item){
  return `<div class="project-photo" data-image-loading data-image="${item.id}">
-  <picture>${item.screenshot?`<source media="(max-width:1000px)" srcset="${item.screenshot}">`:''}
-   <img src="${item.img}" alt="${item.alt}" draggable="false">
-  </picture>
+  <img src="${item.screenshot??item.img}" alt="${item.alt}" draggable="false">
  </div>`;
 }
 function projectCopy(item){

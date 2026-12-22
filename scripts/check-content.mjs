@@ -31,7 +31,10 @@ for(const mobile of [false,true]){
  assert.deepEqual(lists.projects.items.map(item=>item.name),['Nerve','Synapse','Home Server','Studio Stack','Jenna’s Recipes','ResumeMatcher','Shorts Studio']);
  assert.equal((html.match(mobile?/<details data-project=/g:/<button data-item=/g)||[]).length,lists.projects.items.length);
 }
+const mobileProjects=index=>viewHTML('projects',{...base,mobile:true,listIndex:{projects:index}});
+assert.doesNotMatch(mobileProjects(-1),/<details[^>]* open/,'mobile opens on the full list');
 for(const [index,project] of lists.projects.items.entries()){
+ assert.ok(mobileProjects(index).includes(`data-project="${index}" open`));
  const html=viewHTML('projects',{...base,listIndex:{projects:index}});
  assert.match(project.url,/^https:\/\//);
  assert.ok(html.includes('href="'+project.url+'"'));

@@ -1,5 +1,5 @@
 import { sections, sectionIds, sectionAliases, normaliseSection, browsingLabel } from './sections.js?v=content-names-20261117-1';
-import { activeCard, memoryCards, insertMemoryCard, contentTabs, contentItems, selectedContentIndex, contactIconsHTML, photos, videos, lists, menuPreviews, previewHTML, slideshowView, indexCaption, viewHTML } from './portfolio-views.js?v=project-demos';
+import { activeCard, memoryCards, insertMemoryCard, contentTabs, contentItems, selectedContentIndex, contactIconsHTML, photos, videos, lists, menuPreviews, previewHTML, slideshowView, indexCaption, viewHTML } from './portfolio-views.js?v=project-list';
 import { createCardSwap } from './sd-card-swap.js?v=touch-2';
 import { createPhotoZoom } from './photo-zoom.js?v=4';
 import { createMobilePhotoViewer } from './mobile-photo-viewer.js?v=photo-playback-1';
@@ -41,12 +41,12 @@ let videoIndex=0;
 const listIndex={projects:0};
 const selectedProject=()=>lists.projects.items[listIndex.projects];
 function projectRoute(){
- return 'projects/'+selectedProject().id;
+ return selectedProject()?'projects/'+selectedProject().id:'projects';
 }
 function updateProjectLink(){
  if(current!=='projects')return;
  if(location.hash!=='#'+projectRoute())history.replaceState(history.state,'','#'+projectRoute());
- document.title=selectedProject().name+' | Roger McKenzie';
+ document.title=(selectedProject()?.name??sections.projects)+' | Roger McKenzie';
 }
 const lcd=document.getElementById('lcd');
 const display=document.getElementById('display-content');
@@ -183,9 +183,10 @@ function render(view,options={}){
  const alias=Object.hasOwn(sectionAliases,location.hash.slice(1));
  view=normalise(section);
  if(view!=='photos')cardSwap.reset();
- if(view==='projects'&&filter){
+ if(view==='projects'){
   const index=lists.projects.items.findIndex(item=>item.id===filter);
-  listIndex.projects=Math.max(0,index);
+  // A plain mobile Projects link opens the full list with no expanded detail.
+  listIndex.projects=cameraDesktop.matches?Math.max(0,index):index;
  }
  // Retain legacy section bookmarks; media routes include their selected filter.
  if(alias&&view!=='photos'&&normalise(location.hash.slice(1))===view)history.replaceState(history.state,'',`#${view}`);
@@ -204,7 +205,11 @@ function step(direction){
  if(current==='photos'&&photoMode==='show'){changePhoto(direction);return;}
  if(current==='photos'&&photoMode==='play'){changeVideo(direction);return;}
  if(current==='photos'){selectThumbnail(selectedContentIndex(viewState())+direction,{focus:true});return;}
- if(lists[current]){selectItem(current,listIndex[current]+direction,{focus:true});return;}
+ if(lists[current]){
+  const index=listIndex[current];
+  selectItem(current,(index<0&&direction<0?0:index)+direction,{focus:true});
+  return;
+ }
  render(views[(views.indexOf(current)+direction+views.length)%views.length],{focus:true});
 }
 
@@ -354,7 +359,14 @@ function selectItem(kind,index,{focus=false}={}){
 display.addEventListener('pointerdown',pageMotion.cancel);
 display.addEventListener('toggle',e=>{
  const project=e.target.closest('details[data-project]');
- if(!project?.open||!project.isConnected||current!=='projects')return;
+ if(!project||!pageMotion.current.contains(project)||current!=='projects')return;
+ if(!project.open){
+  if(!pageMotion.current.querySelector('details[data-project][open]')){
+   listIndex.projects=-1;
+   updateProjectLink();
+  }
+  return;
+ }
  listIndex.projects=Number(project.dataset.project);
  updateProjectLink();
  display.querySelectorAll('details[data-project]').forEach(other=>{if(other!==project)other.open=false;});
@@ -719,7 +731,7 @@ function fitLCD(){
  }
 }
 new ResizeObserver(fitLCD).observe(screenElement);
-cameraDesktop.addEventListener('change',()=>{fitLCD();render(current,{hash:false,instant:true,keepPhotoMode:true});});
+cameraDesktop.addEventListener('change',()=>{fitLCD();render(current==='projects'?projectRoute():current,{hash:false,instant:true,keepPhotoMode:true});});
 fitLCD();
 
 function hashView(){
