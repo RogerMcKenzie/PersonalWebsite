@@ -1,6 +1,6 @@
 import { sections, sectionIds, sectionAliases, normaliseSection, browsingLabel } from './sections.js?v=content-names-20261117-1';
-import { activeCard, memoryCards, insertMemoryCard, contentTabs, contentItems, selectedContentIndex, contactIconsHTML, photos, videos, lists, menuPreviews, previewHTML, slideshowView, indexCaption, viewHTML } from './portfolio-views.js?v=card-collections-1';
-import { createCardSwap } from './sd-card-swap.js?v=sd-card-1';
+import { activeCard, memoryCards, insertMemoryCard, contentTabs, contentItems, selectedContentIndex, contactIconsHTML, photos, videos, lists, menuPreviews, previewHTML, slideshowView, indexCaption, viewHTML } from './portfolio-views.js?v=mobile-images-20261221-1';
+import { createCardSwap } from './sd-card-swap.js?v=mobile-images-20261221-1';
 import { createPhotoZoom } from './photo-zoom.js?v=4';
 import { createMobilePhotoViewer } from './mobile-photo-viewer.js?v=photo-playback-1';
 
@@ -166,9 +166,7 @@ function applyView(view,{focus=false,hash=true}={}){
  if(changed&&!cameraDesktop.matches)window.scrollTo({top:0,behavior:'instant'});
  watchImages();
  if(view==='photos'&&photoMode==='show'&&!cameraDesktop.matches)mobilePhotos.open(photoIndex);
- const photoGrid=view==='photos'&&photoMode==='index';
- cardSwap.sync(photoGrid);
- if(photoGrid&&!cameraDesktop.matches)cardSwap.warm();
+ cardSwap.sync(view==='photos'&&photoMode==='index');
 }
 function render(view,options={}){
  const [section,filter]=view.split('/');
