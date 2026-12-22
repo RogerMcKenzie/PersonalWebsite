@@ -59,7 +59,7 @@ const lists={
     "text": "I built a React library where developers can try components and copy the code.",
     "url": "https://rogermckenzie.github.io/Nerve/",
     "screenshot": "assets/nerve-desktop.webp",
-    "cta": "View screenshot"
+    "cta": "Open UI Kit"
   },
   {
     "id": "synapse",
@@ -69,7 +69,7 @@ const lists={
     "text": "I built a searchable library where teams can fill in and reuse prompts.",
     "url": "https://rogermckenzie.github.io/Synapse/",
     "screenshot": "assets/synapse-desktop.webp",
-    "cta": "View screenshot"
+    "cta": "Browse prompts"
   },
   {
     "id": "home-server",
