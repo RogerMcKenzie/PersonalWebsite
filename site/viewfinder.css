@@ -48,56 +48,61 @@
 .camera-v2 .lcd-nav button:hover { text-decoration:underline; text-underline-offset:var(--space-2); }
 .camera-v2 .lcd-nav button[aria-current=page]:hover { text-decoration:none; }
 
-/* The copy sits directly on a solid LCD surface at every aspect ratio. */
-.camera-v2 .lcd-live {
-  position:absolute; inset:0 0 var(--nav-height);
-  display:grid; grid-template-columns:1fr 1fr;
-  grid-template-areas:"intro photo";
-  container:home / size;
+.camera-v2 .lcd-shadow { text-shadow:0 1px 3px #000; }
+.camera-v2 .lcd-batt { display:inline-flex; align-items:center; gap:10px; }
+.camera-v2 .lcd-batt b { display:inline-block; width:24px; height:12px; border:1.75px solid var(--lcd-ink); border-radius:3px; position:relative; padding:1.5px; }
+.camera-v2 .lcd-batt b::before { content:""; display:block; height:100%; width:80%; background:var(--lcd-ink); border-radius:1px; }
+.camera-v2 .lcd-batt b::after { content:""; position:absolute; right:-4px; top:2.5px; width:2px; height:4px; background:var(--lcd-ink); }
+.camera-v2 .lcd-rec { width:9px; height:9px; border-radius:50%; background:var(--lcd-red); }
+.camera-v2 .lcd-live { position:absolute; inset:0 0 var(--nav-height); overflow:hidden; container:portrait / size; }
+.camera-v2 .lcd-feed { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 30%; }
+.camera-v2 .lcd-status { position:absolute; top:13px; right:16px; display:flex; align-items:center; gap:10px; }
+.camera-v2 .lcd-focus { position:absolute; left:38.5%; top:30%; width:22%; height:37%; animation:focus-in .4s var(--lcd-out) .35s backwards; pointer-events:none; }
+.camera-v2 .lcd-focus i { position:absolute; width:16px; height:16px; border:2px solid #fff; animation:focus-lock .12s .67s forwards; }
+.camera-v2 .lcd-focus i:nth-of-type(1) { left:0; top:0; border-right:0; border-bottom:0; }
+.camera-v2 .lcd-focus i:nth-of-type(2) { right:0; top:0; border-left:0; border-bottom:0; }
+.camera-v2 .lcd-focus i:nth-of-type(3) { left:0; bottom:0; border-right:0; border-top:0; }
+.camera-v2 .lcd-focus i:nth-of-type(4) { right:0; bottom:0; border-left:0; border-top:0; }
+.camera-v2 .lcd-who { position:absolute; left:20px; bottom:22px; }
+.camera-v2 .lcd-who h1 { font-size:36px; line-height:1.05; font-weight:650; font-stretch:85%; }
+.camera-v2 .lcd-who p { font-size:16px; margin-top:4px; }
+.camera-v2 .lcd-menu-btn { position:absolute; right:20px; bottom:24px; display:flex; align-items:center; gap:8px; min-height:44px; background:var(--lcd-ink); color:var(--lcd-bg); padding:11px 18px; border-radius:6px; font-stretch:75%; font-weight:650; font-size:15px; transition:transform .12s var(--lcd-out); }
+.camera-v2 .lcd-menu-btn:active { transform:scale(.97); }
+.camera-v2 .lcd-menu-btn svg { width:16px; height:16px; }
+@keyframes focus-in { from { transform:scale(1.3); } }
+@keyframes focus-lock { to { border-color:#3ddc68; } }
+@media (prefers-reduced-motion:reduce) {
+  .camera-v2 .lcd-focus,.camera-v2 .lcd-focus i { animation:none; }
+  .camera-v2 .lcd-focus i { border-color:#3ddc68; }
 }
-.home-portrait { grid-area:photo; position:relative; min-width:0; min-height:0; overflow:hidden; background:var(--surface); }
-.camera-v2 .lcd-feed {
-  width:100%; height:100%; position:absolute; inset:0; object-fit:cover; object-position:47% 30%;
-  transition:opacity var(--enter-duration) var(--ease),filter var(--enter-duration) var(--ease);
+.camera-v2 .lcd-live:is([data-image-loading],.image-failed) :is(.lcd-feed,.lcd-focus) { visibility:hidden; }
+.camera-v2 .lcd-live:is([data-image-loading],.image-failed)::before {
+  content:"Loading portrait"; position:absolute; top:40%; width:100%; text-align:center;
 }
-.home-portrait:is([data-image-loading],.image-failed) .lcd-feed { opacity:0; filter:blur(var(--space-1)); }
-.home-portrait:is([data-image-loading],.image-failed)::before {
-  content:"Loading portrait"; position:absolute; inset:0; display:grid; place-items:center; font-size:var(--small); color:var(--secondary);
-}
-.home-portrait.image-failed::before { content:"Portrait unavailable"; }
-.camera-v2 .lcd-who {
-  grid-area:intro; align-self:center; padding:var(--space-8); min-width:0;
-  display:flex; flex-direction:column; align-items:flex-start;
-}
-.camera-v2 .lcd-who h1 { font-weight:680; font-stretch:90%; font-size:var(--display-type); line-height:1.05; }
-.camera-v2 .lcd-who p {
-  font-size:var(--lead); line-height:1.45; color:var(--secondary);
-  margin-top:var(--space-4);
-}
-.camera-v2 .lcd-who .lcd-cta { margin-top:var(--space-8); }
+.camera-v2 .lcd-live.image-failed::before { content:"Portrait unavailable"; }
+.camera-v2 .lcd-who { color:white; text-shadow:0 1px 3px black,0 1px 6px black; }
+
 @media (max-width:1000px) {
   .camera-v2 .lcd-live { position:relative; inset:auto; height:100%; }
   .js .camera-v2 .lcd[data-nav=on] .lcd-nav { padding:0 var(--space-2); justify-content:space-between; }
   .camera-v2 .lcd-nav button { padding-inline:var(--space-1); font-size:var(--small); font-stretch:94%; }
   .camera-v2 .lcd-nav button[aria-current=page]::after { left:var(--space-1); right:var(--space-1); }
-  .camera-v2 .lcd-who { padding:var(--space-4); }
-  .camera-v2 .lcd-who h1 { font-size:clamp(var(--label),8.5cqw,var(--heading)); }
-  .camera-v2 .lcd-who p { font-size:var(--small); margin-top:var(--space-2); }
-  .camera-v2 .lcd-who .lcd-cta { margin-top:var(--space-3); font-size:var(--small); padding-block:var(--space-2); }
+  .camera-v2 .lcd-who p { max-width:calc(100% - 96px); }
+  .camera-v2 .lcd-menu-btn { right:12px; bottom:12px; padding:10px 12px; font-size:14px; }
   .camera-v2 .lcd .lcd-cta { font-size:var(--small); padding-inline:var(--space-3); }
 }
-@media (max-width:1000px) and (orientation:portrait) {
-  .camera-v2 .stage:not(.inspecting) .lcd-live { grid-template-columns:1fr; grid-template-rows:minmax(0,1fr) auto; grid-template-areas:"photo" "intro"; }
-  .camera-v2 .lcd-who { padding:var(--space-4) var(--space-5) var(--space-2); }
-  .camera-v2 .lcd-who h1 { font-size:clamp(var(--subhead),9.7cqw,var(--heading)); font-stretch:100%; }
-  .camera-v2 .lcd-who p { font-size:clamp(var(--small),4.8cqw,var(--lead)); }
-  .camera-v2 .lcd-feed { object-position:50% 32%; }
+@container portrait (max-width:480px) {
+  .camera-v2 .lcd-who { left:12px; bottom:12px; }
+  .camera-v2 .lcd-who h1 { font-size:clamp(20px,8cqw,28px); }
+  .camera-v2 .lcd-who p { font-size:14px; }
 }
-@container home (max-height:230px) {
-  .camera-v2 .lcd-who { padding:var(--space-2) var(--space-3); }
-  .camera-v2 .lcd-who h1 { font-size:clamp(var(--label),13cqh,var(--title)); }
-  .camera-v2 .lcd-who p { line-height:1.3; margin-top:var(--space-1); }
-  .camera-v2 .lcd-who .lcd-cta { margin-top:var(--space-2); }
+@container portrait (max-height:260px) {
+  .camera-v2 .lcd-who { bottom:6px; }
+  .camera-v2 .lcd-who h1 { font-size:20px; }
+  .camera-v2 .lcd-who p { font-size:13px; line-height:1.2; margin-top:2px; }
+  .camera-v2 .lcd-menu-btn { bottom:6px; }
+  .camera-v2 .lcd-feed { object-position:50% 46%; }
+  .camera-v2 .lcd-focus { top:19%; }
 }
 @container (max-width:535px) {
   .camera-v2 .lcd-nav button { font-size:13px; padding-inline:2px; font-stretch:85%; }
@@ -148,7 +153,6 @@
   .camera-v2 .lcd .lcd-photo-actions .lcd-all { font-stretch:88%; }
   .camera-v2 .lcd .lcd-resume-top { gap:var(--space-3); }
 }
-.camera-v2 .lcd-who h1 span { display:inline-block; }
 .camera-v2 .lcd-menu[data-preview=contact] .lcd-preview img { object-fit:cover; background:var(--surface); }
 .camera-v2 .lcd-menu .lcd-preview img { border-radius:0; }
 .camera-v2 .lcd .lcd-menu {
@@ -206,15 +210,9 @@
   .camera-v2 .lcd .contact-email .lcd-cta { font-size:var(--body-type); }
 }
 @media (max-width:1000px) and (orientation:portrait) {
-  .camera-v2 .lcd-who { padding-inline:var(--space-4); }
   .camera-v2 .lcd .lcd-menu { align-content:center; padding-block:var(--space-12); }
   .camera-v2 .lcd .lcd-menu .lcd-preview img { aspect-ratio:4/5; }
   .camera-v2 .lcd .lcd-menu .menu-social-icons { display:none; }
-  .camera-v2 .lcd-who .lcd-cta { margin-top:var(--space-4); }
-}
-@container home (max-height:202px) {
-  .camera-v2 .home-location { display:none; }
-  .camera-v2 .lcd-who .lcd-cta svg { display:none; }
 }
 @container (max-width:512px) {
   .camera-v2 .lcd .lcd-nav button { font-stretch:85%; }

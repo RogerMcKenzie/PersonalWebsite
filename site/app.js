@@ -1,5 +1,5 @@
 import { sections, sectionIds, sectionAliases, normaliseSection, browsingLabel } from './sections.js?v=content-names-20261117-1';
-import { activeCard, memoryCards, insertMemoryCard, contentTabs, contentItems, selectedContentIndex, contactIconsHTML, photos, videos, lists, menuPreviews, previewHTML, slideshowView, indexCaption, viewHTML } from './portfolio-views.js?v=resume-clean';
+import { activeCard, memoryCards, insertMemoryCard, contentTabs, contentItems, selectedContentIndex, contactIconsHTML, photos, videos, lists, menuPreviews, previewHTML, slideshowView, indexCaption, viewHTML } from './portfolio-views.js?v=portrait-nav';
 import { createCardSwap } from './sd-card-swap.js?v=touch-2';
 import { createPhotoZoom } from './photo-zoom.js?v=4';
 import { createMobilePhotoViewer } from './mobile-photo-viewer.js?v=photo-playback-1';
@@ -645,7 +645,7 @@ document.addEventListener('pointerdown',()=>{document.documentElement.dataset.na
 document.addEventListener('keydown',()=>{document.documentElement.dataset.navigation='keyboard';},true);
 document.addEventListener('click',e=>{
  if(e.target.closest('[data-swap-sd]')){cardSwap.open();return;}
- const target=e.target.closest('[data-play-video],[data-view],[data-open-preview],[data-close-menu],[data-photo],[data-video],[data-photo-tab],[data-photo-mode],[data-photo-step],[data-video-step],[data-item]');
+ const target=e.target.closest('[data-open-menu],[data-play-video],[data-view],[data-open-preview],[data-close-menu],[data-photo],[data-video],[data-photo-tab],[data-photo-mode],[data-photo-step],[data-video-step],[data-item]');
  if(!target)return;
  if(target.matches('a[data-view]')){
   if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
@@ -659,6 +659,7 @@ document.addEventListener('click',e=>{
  }
  else if(target.hasAttribute('data-open-preview'))render(menuButtons[menuIndex].dataset.view,{focus:true});
  else if(!cameraDesktop.matches&&menuButtons.includes(target))selectMenu(menuButtons.indexOf(target),{focus:true});
+ else if(target.hasAttribute('data-open-menu'))setMenuOpen(true,{focus:true});
  else if(target.hasAttribute('data-close-menu'))setMenuOpen(false,{focus:true});
  else if(target.dataset.view==='photos'&&current==='photos'&&photoMode!=='index')setPhotoMode('index',{focus:true});
  else if(target.dataset.view)render(target.dataset.view,{focus:true});
