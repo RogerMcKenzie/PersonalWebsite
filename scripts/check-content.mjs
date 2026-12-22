@@ -1,7 +1,7 @@
 // Check mixed-media identity, order, selection and project-only lists.
 import assert from 'node:assert/strict';
 import {existsSync} from 'node:fs';
-import {activeCard,insertMemoryCard,contentItems,selectedContentIndex,photos,videos,lists,viewHTML,indexCaption} from '../site/portfolio-views.js';
+import {photoThumb,memoryCards,activeCard,insertMemoryCard,contentItems,selectedContentIndex,photos,videos,lists,viewHTML,indexCaption} from '../site/portfolio-views.js';
 const base={mobile:false,listIndex:{projects:0},photoMode:'index',photoTab:'all',allIndex:0,photoIndex:0,videoIndex:0};
 const all=contentItems(base);
 assert.equal(all.length,videos.length+photos.length);
@@ -31,6 +31,9 @@ for(const mobile of [false,true]){
  assert.deepEqual(lists.projects.items.map(item=>item.name),['Home Server','Studio Stack','Jenna’s Recipes']);
  assert.equal((html.match(mobile?/<details data-project=/g:/<button data-item=/g)||[]).length,3);
 }
+for(const photo of memoryCards.flatMap(card=>card.photos)){
+ for(const src of [photo.src,photoThumb(photo.src)])assert.ok(existsSync(new URL('../site/'+src,import.meta.url)),`missing ${src}`);
+}
 insertMemoryCard('high-school');
 assert.equal(activeCard.id,'high-school');
 assert.equal(contentItems(base).length,0);
@@ -41,7 +44,6 @@ for(const [id,count] of [['childhood',2],['college',11]]){
  assert.equal(activeCard.id,id);
  assert.equal(contentItems(base).length,count);
  assert.equal(videos.length,0);
- assert.ok(photos.every(photo=>existsSync(new URL('../site/'+photo.src,import.meta.url))));
  const gallery=viewHTML('photos',{...base,photoTab:'photos'});
  assert.equal((gallery.match(/class="lcd-thumb-full"/g)||[]).length,count);
 }

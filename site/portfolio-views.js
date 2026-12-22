@@ -24,6 +24,8 @@ const contactProfiles=[{"id":"linkedin","label":"LinkedIn","url":"https://www.li
 const contactIconsHTML=contactProfiles.map(profile=>socialIcons[profile.id]).join('');
 const contactSocialLinks=`<div class="lcd-links contact-social-links">${contactProfiles.map(profile=>`<a href="${profile.url}" ${external}>${socialIcons[profile.id]}<span>${profile.label}</span></a>`).join('')}</div>`;
 
+// Grids use the 640px copy; the photo viewer opens the original.
+const photoThumb=src=>src.replace('photography/','photography/thumbs/').replace(/\.jpg$/,'.webp');
 const photos=[
  {src:'assets/photography/sunset-cathedral.jpg',alt:'Orange sunset over a cathedral silhouette and city rooftops',title:'Cathedral sunset',location:'Washington, DC',year:'2026'},
  {src:'assets/photography/terrace-lights.jpg',alt:'Rooftop terrace with string lights over a city at night',title:'Terrace lights',location:'',year:'2026'},
@@ -51,14 +53,14 @@ const lists={
  projects:{label:sections.projects,items:[
   {"name":"Home Server","text":"A home-server build using a Dell OptiPlex. I’m documenting the hardware upgrades and exploring virtual machines, game storage and backups.","meta":"Intel Core i3-8100T, 16 GB RAM, 256 GB SATA SSD + 512 GB NVMe SSD","url":"https://github.com/RogerMcKenzie/home-server","cta":"View the build"},
   {"name":"Studio Stack","text":"I lead development of a production-grade platform for creative teams, projects and equipment. Originally built for The Agency at UF, it now serves external clients with shared workspaces, role-based access and production workflows.","meta":"TypeScript, React, Next.js, AWS Amplify, Cognito, API Gateway, Lambda, Amazon RDS for PostgreSQL, S3, SES, SNS and CloudWatch","url":"https://github.com/The-Agency-at-UF/studiostack","cta":"View on GitHub"},
-  {"name":"Jenna’s Recipes","img":"assets/jennas-recipes.jpg","text":"A mock client website featuring Jenna’s favorite recipes, Gemini-generated recipes from ingredients and Spoonacular search. It also includes a kitchenware demo store with a shopping cart saved between visits.","meta":"React, TypeScript, MUI, Gemini, Spoonacular","url":"https://jennarecipes.vercel.app","cta":"Open the app"}
+  {"name":"Jenna’s Recipes","img":"assets/jennas-recipes.webp","text":"A mock client website featuring Jenna’s favorite recipes, Gemini-generated recipes from ingredients and Spoonacular search. It also includes a kitchenware demo store with a shopping cart saved between visits.","meta":"React, TypeScript, MUI, Gemini, Spoonacular","url":"https://jennarecipes.vercel.app","cta":"Open the app"}
  ]}
 };
 const menuPreviews={
- projects:{img:'assets/jennas-recipes.jpg',text:''},
- photos:{img:'assets/photography/sunset-cathedral.jpg',text:''},
+ projects:{img:'assets/jennas-recipes.webp',text:''},
+ photos:{img:photoThumb(photos[0].src),text:''},
  resume:{document:`${RESUME}/preview`,text:''},
- contact:{img:'assets/favicon-512.png',text:EMAIL}
+ contact:{img:'assets/favicon-512.webp',text:EMAIL}
 };
 
 function mobileListView(kind,{listIndex}){
@@ -67,7 +69,7 @@ function mobileListView(kind,{listIndex}){
 }
 
 function homeView(){
- return `<div class="lcd-live"><img class="lcd-feed" src="assets/profile.jpg" alt="Roger McKenzie" width="1512" height="1375" fetchpriority="high"><span class="lcd-status lcd-shadow" aria-hidden="true"><span class="lcd-rec"></span><span class="lcd-batt"><b></b></span></span><div class="lcd-focus" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div class="lcd-who lcd-shadow"><h1>Roger McKenzie</h1><p>Software developer and content creator</p></div><button class="lcd-menu-btn" data-open-menu aria-haspopup="true">${ICON.menu}Menu</button></div>`;
+ return `<div class="lcd-live"><img class="lcd-feed" src="assets/profile.jpg" srcset="assets/profile-1080.webp 1080w, assets/profile.jpg 1512w" sizes="(max-width:1000px) 360px, 100vw" alt="Roger McKenzie" width="1512" height="1375" fetchpriority="high"><span class="lcd-status lcd-shadow" aria-hidden="true"><span class="lcd-rec"></span><span class="lcd-batt"><b></b></span></span><div class="lcd-focus" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div class="lcd-who lcd-shadow"><h1>Roger McKenzie</h1><p>Software developer and content creator</p></div><button class="lcd-menu-btn" data-open-menu aria-haspopup="true">${ICON.menu}Menu</button></div>`;
 }
 function previewHTML(item){
  return (item.img?`<img src="${item.img}" alt="" width="262" height="157" loading="lazy">`:'')
@@ -117,7 +119,7 @@ function thumbsHTML(state){
  if(state.photoTab==='photos'&&!photos.length)return '<p class="lcd-empty-media">No photos on this card</p>';
  if(state.photoTab==='videos'&&!videos.length)return '<p class="lcd-empty-media">No videos on this card</p>';
  const tiles=contentItems(state).map(({type,index,item},i)=>{
-  const movie=type==='video',src=movie?videoThumb(item):item.src;
+  const movie=type==='video',src=movie?videoThumb(item):photoThumb(item.src);
   return `<button${movie?' class="lcd-video-tile"':''} data-${type}="${index}" data-content-index="${i}" aria-current="${i===selectedContentIndex(state)}" aria-label="${movie?'Play':'View'} ${item.title}"><img src="${src}"${item.fullThumbnail?' class="lcd-thumb-full"':''} alt="" width="214" height="143" loading="lazy" draggable="false">${movie?`<span class="lcd-play-badge">${ICON.play}</span>`:''}</button>`;
  });
  if(state.photoTab==='videos'&&videos.length<4)tiles.push(`<a class="lcd-channel-tile" href="${YOUTUBE}" ${external}><span>More on YouTube</span>${ICON.out}</a>`);
@@ -151,4 +153,4 @@ function viewHTML(view,state){
 }
 
 
-export { activeCard, memoryCards, insertMemoryCard, contentTabs, contentItems, selectedContentIndex, contactProfiles, contactIconsHTML, photos, videos, lists, menuPreviews, previewHTML, slideshowView, indexCaption, viewHTML };
+export { photoThumb, activeCard, memoryCards, insertMemoryCard, contentTabs, contentItems, selectedContentIndex, contactProfiles, contactIconsHTML, photos, videos, lists, menuPreviews, previewHTML, slideshowView, indexCaption, viewHTML };

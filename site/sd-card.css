@@ -45,9 +45,11 @@
 .sd-poses {
  display:none; position:absolute; z-index:6; pointer-events:none;
  left:50%; top:49%; transform:translate(-50%,-50%);
- width:min(53%,450px); aspect-ratio:4/5; background:center / contain no-repeat url('assets/camera/sd-compartment.jpg');
+ width:min(53%,450px); aspect-ratio:4/5; background:center / contain no-repeat;
  opacity:0;
 }
+/* Fetch the still once the card picker opens, not on every page. */
+.camera:not([data-sd-state="idle"]) .sd-poses { background-image:url('assets/camera/sd-compartment.jpg'); }
 .sd-poses.is-visible { display:block; opacity:1; }
 .camera-v2 .camera:has(.sd-poses.is-covering) :is(.camera-shell,.screen-bezel,.controls,.camera-extras,.camera-explore,.camera-3d-canvas) {
  visibility:hidden; pointer-events:none;

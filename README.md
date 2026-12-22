@@ -78,4 +78,6 @@ The gallery opens on All content, followed by Videos and Photos. All content lis
 
 Routes `#content/all`, `#content/videos`, and `#content/photos` retain the selected filter. Legacy `#photos` and `#outside` bookmarks open photographs. The shutter opens Photos and the playback shortcut opens Videos. Add media to the `videos` and `photos` arrays in `site/portfolio-views.js`; All content updates automatically. Validate this behavior with `npm run test:content`.
 
+Each photo also needs a 640px grid copy; `npm run test:content` fails without one: `cwebp -q 75 -resize 640 0 site/assets/photography/NAME.jpg -o site/assets/photography/thumbs/NAME.webp`.
+
 The gallery's public name is Content across the menu, footer, mobile navigation, browser title, static fallback and physical camera wheel. The photo-only filter keeps its Photos label. Wheel label version 6 prints CONTACT / PROJECTS / CONTENT / RÉSUMÉ; regenerate it with `scripts/update-camera-labels.py`. The mobile still and entrance clip have no printed labels and do not require regeneration.

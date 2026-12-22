@@ -332,5 +332,5 @@ export function createCardSwap({ camera, lcd, cards, activeCard, reducedMotion, 
   if (state === 'lcd' && event.relatedTarget &&
       !event.relatedTarget.closest('#sd-lcd-choices,[data-swap-sd]')) reset();
  });
- return { open, sync, warm, reset, get isOpen() { return state !== 'idle'; } };
+ return { open, sync, reset, get isOpen() { return state !== 'idle'; } };
 }
