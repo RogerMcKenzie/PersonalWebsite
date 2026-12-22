@@ -80,4 +80,6 @@ Routes `#content/all`, `#content/videos`, and `#content/photos` retain the selec
 
 Each photo also needs a 640px grid copy; `npm run test:content` fails without one: `cwebp -q 75 -resize 640 0 site/assets/photography/NAME.jpg -o site/assets/photography/thumbs/NAME.webp`.
 
+Browsers keep `/assets/` files for a week or more (`site/_headers`). When replacing one, use a new filename or change its `?v=`.
+
 The gallery's public name is Content across the menu, footer, mobile navigation, browser title, static fallback and physical camera wheel. The photo-only filter keeps its Photos label. Wheel label version 6 prints CONTACT / PROJECTS / CONTENT / RÉSUMÉ; regenerate it with `scripts/update-camera-labels.py`. The mobile still and entrance clip have no printed labels and do not require regeneration.
