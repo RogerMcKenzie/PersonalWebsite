@@ -52,6 +52,26 @@ function insertMemoryCard(id){
 const lists={
  projects:{label:sections.projects,items:[
   {
+    "id": "nerve",
+    "name": "Nerve",
+    "img": "assets/nerve.webp",
+    "alt": "Nerve UI Kit component categories and documentation",
+    "text": "I built a React library where developers can try components and copy the code.",
+    "url": "https://rogermckenzie.github.io/Nerve/",
+    "screenshot": "assets/nerve-desktop.webp",
+    "cta": "View screenshot"
+  },
+  {
+    "id": "synapse",
+    "name": "Synapse",
+    "img": "assets/synapse.webp",
+    "alt": "Synapse prompt library organized by team",
+    "text": "I built a searchable library where teams can fill in and reuse prompts.",
+    "url": "https://rogermckenzie.github.io/Synapse/",
+    "screenshot": "assets/synapse-desktop.webp",
+    "cta": "View screenshot"
+  },
+  {
     "id": "home-server",
     "name": "Home Server",
     "img": "assets/home-server.webp",
