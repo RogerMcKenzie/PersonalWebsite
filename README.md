@@ -24,6 +24,7 @@ Cloudflare Workers Builds watches `main`. After a push or merge, its existing `n
 - `site/camera3d.js`: desktop rendering, lighting and motion
 - `site/camera-screen.js`: HTML projection and hit testing
 - `site/camera-extras.js`: top and side controls
+- `site/room.js`: the childhood bedroom, opened from the turned camera
 - `site/style.css`, `site/camera.css`, `site/lcd.css`: layout, camera and display styles
 - `site/assets/`: portrait, photos, model and fallback image
 
@@ -83,3 +84,9 @@ Each photo also needs a 640px grid copy; `npm run test:content` fails without on
 Browsers keep `/assets/` files for a week or more (`site/_headers`). When replacing one, use a new filename or change its `?v=`.
 
 The gallery's public name is Content across the menu, footer, mobile navigation, browser title, static fallback and physical camera wheel. The photo-only filter keeps its Photos label. Wheel label version 6 prints CONTACT / PROJECTS / CONTENT / RÉSUMÉ; regenerate it with `scripts/update-camera-labels.py`. The mobile still and entrance clip have no printed labels and do not require regeneration.
+
+## Childhood bedroom
+
+Turning, tilting or zooming the desktop camera shows “See my childhood bedroom”. It opens Roger’s room in live 3D, with the ZV-E10 on the desk; dragging or the arrow keys look around, and Escape or “Back to the camera” returns to the same camera pose. `site/room.js` and the model download only on that click. Phones never see the button.
+
+The room is modelled, lit and baked by `scripts/build-room.py`, so the site draws it without lights. Regenerate it with `/Applications/Blender.app/Contents/MacOS/Blender --background --python scripts/build-room.py`, then change the model’s `?v=` in `site/room.js`. Add `-- OUTPUT_DIR` to render preview pictures instead. `npm run test:room` checks the file’s size, triangles, furniture and unlit materials.

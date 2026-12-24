@@ -355,8 +355,9 @@ async function start({ intro }) {
   explore.innerHTML =
     `<button type="button" class="camera-turn camera-turn-left" title="Turn the camera" aria-label="Turn the camera">${arrowIcon('M19 12H5M11 6l-6 6 6 6')}</button>` +
     `<button type="button" class="camera-turn camera-turn-top" title="Tilt the camera" aria-label="Tilt to see the top" aria-pressed="false">${arrowIcon('M12 19V5M6 11l6-6 6 6')}</button>` +
-    `<button type="button" class="camera-turn camera-turn-home" aria-label="Back to the screen" title="Back to the screen">${arrowIcon('M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11')}</button>`;
-  const [turnButton, tiltButton, homeButton] = explore.children;
+    `<button type="button" class="camera-turn camera-turn-home" aria-label="Back to the screen" title="Back to the screen">${arrowIcon('M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11')}</button>` +
+    `<button type="button" class="camera-room" aria-live="polite">See my childhood bedroom</button>`;
+  const [turnButton, tiltButton, homeButton, roomButton] = explore.children;
   const goTo = () => {
     turn.targetYaw = rest.yaw;
     turn.targetPitch = rest.pitch;
@@ -386,6 +387,24 @@ async function start({ intro }) {
     extras?.hint(); goTo();
   });
   tiltButton.addEventListener('click', () => { if (introAnim) return; rest.pitch = rest.pitch ? 0 : TILT; extras?.hint(); goTo(); });
+
+  // ---------------------------------------------------------------- childhood bedroom
+  const roomLabel = roomButton.textContent;
+  let roomLoading = false;
+  roomButton.addEventListener('click', async () => {
+    if (roomLoading) return;
+    roomLoading = true;
+    roomButton.textContent = 'Loading my bedroom…';
+    try {
+      const { openRoom } = await import('./room.js?v=bedroom-1');
+      await openRoom(DESKTOP);
+      roomButton.textContent = roomLabel;
+    } catch (err) {
+      console.warn('Bedroom unavailable.', err);
+      roomButton.textContent = 'Couldn’t load my bedroom. Try again';
+    }
+    roomLoading = false;
+  });
 
   // ---------------------------------------------------------------- drag to turn the camera
   // Dragging the body (not the screen or buttons) turns the camera; on release it settles back
@@ -439,7 +458,7 @@ async function start({ intro }) {
   // A pose chosen with the arrows is kept while tabbing, so its controls can be reached.
   const exploring = () => rest.yaw !== 0 || rest.pitch !== 0;
   document.addEventListener('keydown', e => {
-    if (sdPose || mobile.open || !DESKTOP.matches) return;
+    if (sdPose || mobile.open || !DESKTOP.matches || e.target.closest?.('.room')) return;
     if (e.key === 'Escape') { readingPose(); return; }
     if (e.target.closest?.('.camera-explore, .camera-extras') || exploring()) return;
     if (['Tab', 'Enter', ' '].includes(e.key)) readingPose();
