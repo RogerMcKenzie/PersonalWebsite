@@ -13,13 +13,13 @@
  transform-origin:top right;
 }
 
-.camera-v2 .sd-lcd-choices button,.sd-hatch-controls button {
+.camera-v2 .sd-lcd-choices button,.sd-hatch-controls button,.sd-room-choices button {
  min-inline-size:44px; min-block-size:var(--sd-hit-size,44px); padding:0 10px; text-align:left;
  border:0; color:#f3f3f4; font:inherit; cursor:pointer; background:none;
 }
-.camera-v2 .sd-lcd-choices button:hover,.sd-hatch-controls button:hover { background:#34363a; }
-.camera-v2 .sd-lcd-choices button[aria-current],.sd-hatch-controls button[aria-current] { color:#ff747c; }
-.camera-v2 .sd-lcd-choices button[aria-current]::after,.sd-hatch-controls button[aria-current]::after {
+.camera-v2 .sd-lcd-choices button:hover,.sd-hatch-controls button:hover,.sd-room-choices button:hover { background:#34363a; }
+.camera-v2 .sd-lcd-choices button[aria-current],.sd-hatch-controls button[aria-current],.sd-room-choices button[aria-current] { color:#ff747c; }
+.camera-v2 .sd-lcd-choices button[aria-current]::after,.sd-hatch-controls button[aria-current]::after,.sd-room-choices button[aria-current]::after {
  content:''; display:inline-block; width:5px; height:5px; margin-inline-start:9px;
  background:currentColor; border-radius:50%; vertical-align:middle;
 }
@@ -37,7 +37,7 @@
  border-radius:7px; background:#232428; color:#f3f3f4;
  font:500 15px Archivo,Arial,sans-serif;
 }
-.sd-lcd-choices button:focus-visible,.sd-hatch-controls button:focus-visible { outline:2px solid #fff; outline-offset:-2px; }
+.sd-lcd-choices button:focus-visible,.sd-hatch-controls button:focus-visible,.sd-room-choices button:focus-visible { outline:2px solid #fff; outline-offset:-2px; }
 .sd-see-underside:focus-visible { outline:2px solid #292929; outline-offset:-2px; }
 .sd-lcd-choices button:active,.sd-hatch-controls button:active,.sd-see-underside:active { transform:scale(.97); }
 .camera-v2 .sd-viewing :is(.camera-explore,.camera-extras) { opacity:0; pointer-events:none; }
@@ -102,3 +102,38 @@
 }
 
 .camera:not([data-sd-state="idle"]) .sd-poses { background-image:url('assets/camera/sd-compartment.jpg'); }
+
+/* Roger's rooms: cards that hold a room (sd-card-swap.js) and the room behind the camera (room.js). */
+.sd-rooms { display:none; }
+.sd-room-open,.room-back {
+ display:inline-flex; align-items:center; gap:8px; min-height:var(--target); padding:0 var(--space-4);
+ border-radius:var(--corner); background:#1d1e20; color:var(--white); font-weight:550; white-space:nowrap;
+ transition:background-color var(--press-duration) ease-out,transform var(--press-duration) ease-out;
+}
+.sd-room-open:hover,.room-back:hover { background:#000; }
+.sd-room-open:active,.room-back:active { transform:scale(.97); }
+.sd-room-open:focus-visible,.room-back:focus-visible { outline:2px solid var(--white); outline-offset:-4px; }
+.sd-room-open svg:last-child { width:16px; height:16px; }
+.sd-room-choices {
+ position:absolute; left:50%; bottom:calc(100% + var(--space-2)); translate:-50% 0;
+ display:grid; gap:2px; min-inline-size:166px; padding:5px; border-radius:7px; background:#222327; color:#f3f3f4;
+ transform-origin:bottom; transition:opacity .16s ease-out,scale .16s ease-out,display .16s allow-discrete;
+}
+.sd-room-choices[hidden] { display:none; opacity:0; scale:.95; }
+@starting-style { .sd-room-choices:not([hidden]) { opacity:0; scale:.95; } }
+@media(min-width:1001px) {
+ .camera-v2 .camera-embedded:not(.camera-3d-intro)>.sd-rooms:not([hidden]) { display:block; position:absolute; z-index:5; left:50%; top:98%; transform:translate(-50%,-50%); }
+ .room .sd-rooms:not([hidden]) { display:block; position:relative; }
+}
+.room { position:fixed; z-index:1; inset:0; overflow:hidden; }
+.in-room .stage { position:relative; z-index:2; }
+:root:has(.in-room) { overflow-y:hidden; }       /* the page behind must not show its scrollbar */
+.room canvas { display:block; cursor:grab; touch-action:none; }
+.room canvas:active { cursor:grabbing; }
+.room canvas:focus-visible { outline:2px solid var(--white); outline-offset:-4px; }
+.room-bar {
+ position:absolute; left:0; right:0; bottom:var(--space-6); display:flex; justify-content:center; gap:var(--space-2);
+ pointer-events:none; opacity:0; visibility:hidden; transition:opacity .16s ease-out,visibility 0s .16s;
+}
+.room-bar>* { pointer-events:auto; }
+.room.is-open .room-bar { opacity:1; visibility:visible; transition:opacity .2s ease-out; }

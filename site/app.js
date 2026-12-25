@@ -1,6 +1,6 @@
 import { sections, sectionIds, sectionAliases, normaliseSection, browsingLabel } from './sections.js?v=content-names-20261117-1';
-import { activeCard, memoryCards, insertMemoryCard, contentTabs, contentItems, selectedContentIndex, contactIconsHTML, photos, videos, lists, menuPreviews, slideshowView, indexCaption, viewHTML } from './portfolio-views.js?v=project-playback-1';
-import { createCardSwap } from './sd-card-swap.js?v=touch-2';
+import { activeCard, memoryCards, insertMemoryCard, contentTabs, contentItems, selectedContentIndex, contactIconsHTML, photos, videos, lists, menuPreviews, slideshowView, indexCaption, viewHTML } from './portfolio-views.js?v=rooms-2';
+import { createCardSwap } from './sd-card-swap.js?v=rooms-12';
 import { createPhotoZoom } from './photo-zoom.js?v=4';
 import { createMobilePhotoViewer } from './mobile-photo-viewer.js?v=photo-playback-1';
 import { createPageMotion } from './page-motion.js?v=project-playback-1';
@@ -76,12 +76,14 @@ function bindDesktopZoom(){
 const mobilePhotos=createMobilePhotoViewer({photos,reducedMotion,onStep:changePhoto,onClose:()=>setPhotoMode('index',{focus:true})});
 const cardSwap=createCardSwap({
  camera:cameraBody,lcd,cards:availableCards,activeCard:()=>activeCard,reducedMotion,
- onInsert(id){
+ onInsert(id,{entering=false}={}){
+  const before=location.hash;
   insertMemoryCard(id);
   try { sessionStorage.setItem('portfolio.sd-card',id); } catch {}
   photoIndex=0;videoIndex=0;allIndex=0;photoMode='index';photoTab=videos.length?'all':'photos';
   render('photos',{keepPhotoMode:true,focus:false});
-  history.replaceState(photoHistory(),'',`#content/${photoTab}`);
+  // Opening a room always gets its own entry, so Back leaves it for the page before.
+  history[entering&&location.hash===before?'pushState':'replaceState'](photoHistory(),'',`#content/${photoTab}`);
  },
  onReturn(){ display.querySelector('[data-swap-sd]')?.focus({preventScroll:true}); }
 });

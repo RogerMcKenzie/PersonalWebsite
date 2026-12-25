@@ -18,11 +18,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 WIDTH, DEPTH, HEIGHT = 3.4, 3.4, 2.5
 WALL = 0.16
-WINDOWS = ((0.575, 1.025), (2.175, 2.625))   # x ranges, either side of the desk
+WINDOWS = ((0.35, 1.25), (1.95, 2.85))   # x ranges, either side of the desk
 SILL, HEAD = 0.88, 2.12
 DESK_X, DESK_TOP = (1.065, 2.135), 0.76
+HALL, HALL_DEPTH, HALL_TOP = 1.0, 0.70, 2.12  # the short way in beside the closet, under a lower ceiling
+CHAIR = (1.24, 2.42)
 BOOKSHELF_TOP = 0.80                         # just above the desk
-CAMERA_SPOT = (1.95, 3.08, DESK_TOP)
 random.seed(4)
 
 
@@ -77,6 +78,18 @@ def wood(name, dark, light):
 
 
 # ------------------------------------------------------------------ geometry
+def pictured(name, path, roughness):
+    """A material showing a picture through the mesh's own UVMap."""
+    mat = material(name, "FFFFFF", roughness)
+    nodes, links = mat.node_tree.nodes, mat.node_tree.links
+    uv, picture = nodes.new("ShaderNodeUVMap"), nodes.new("ShaderNodeTexImage")
+    uv.uv_map = "UVMap"
+    picture.image = bpy.data.images.load(str(path))
+    links.new(uv.outputs["UV"], picture.inputs["Vector"])
+    links.new(picture.outputs["Color"], next(n for n in nodes if n.type == "BSDF_PRINCIPLED").inputs["Base Color"])
+    return mat
+
+
 def add(group, name, mesh, mat, smooth=False):
     obj = bpy.data.objects.new(name, mesh)
     bpy.context.scene.collection.objects.link(obj)
@@ -193,6 +206,16 @@ def duvet(name, x, y, top, drop, mat):
 
 
 # ------------------------------------------------------------------ the room
+def wall_grid(name, place, us, vs, mat, gaps=()):
+    """One sheet of cells with some left out, so the baked light has no joins. It faces u x v."""
+    n = len(us)
+    mesh = bpy.data.meshes.new(name)
+    mesh.from_pydata([place(u, v) for v in vs for u in us], [],
+                     [(r * n + c, r * n + c + 1, r * n + n + c + 1, r * n + n + c)
+                      for r in range(len(vs) - 1) for c in range(n - 1) if (r, c) not in gaps])
+    add("Shell", name, mesh, mat)
+
+
 def build_shell():
     wall = material("Wall_Light_Grey", "C9CBCD", .9)
     white = material("White_Paint", "F1F1EF", .5)
@@ -201,36 +224,38 @@ def build_shell():
     blind = material("Blind_Slats", "F4F4F2", .5)
     metal = material("Handles", "B9BABC", .3)
 
-    # These stop at the room's corners: any part outside would bake sunlight into the corner's edge.
-    box("Shell", "Floor", (0, WIDTH), (0, DEPTH), (-.05, 0), carpet)
+    # Everything stops at the room's corners: any part outside would bake sunlight into the corner's edge.
     box("Shell", "Ceiling", (0, WIDTH), (0, DEPTH), (HEIGHT, HEIGHT + .05), ceiling)
-    box("Shell", "Wall_Left", (-WALL, 0), (0, DEPTH), (0, HEIGHT), wall)
     box("Shell", "Wall_Right", (WIDTH, WIDTH + WALL), (0, DEPTH), (0, HEIGHT), wall)
-    box("Shell", "Wall_Door", (0, WIDTH), (-WALL, 0), (0, HEIGHT), wall)
-    # One sheet with two openings, so the baked light has no joins to show.
-    xs, zs = [0, *(e for w in WINDOWS for e in w), WIDTH], [0, SILL, HEAD, HEIGHT]
-    mesh = bpy.data.meshes.new("Wall_Window")
-    mesh.from_pydata([(x, DEPTH, z) for z in zs for x in xs], [],
-                     [(r * 6 + c, r * 6 + c + 1, r * 6 + c + 7, r * 6 + c + 6)
-                      for r in range(3) for c in range(5) if not (r == 1 and c in (1, 3))])
-    add("Shell", "Wall_Window", mesh, wall)
+    end, xs, zs = -HALL_DEPTH, [0, HALL, WIDTH], [0, HALL_TOP, HEIGHT]
+    wall_grid("Floor", lambda x, y: (x, y, 0), xs, [end, 0, DEPTH], carpet, [(0, 1)])
+    wall_grid("Wall_Left", lambda y, z: (0, y, z), [end, 0, DEPTH], zs, wall, [(1, 0)])
+    wall_grid("Wall_Door", lambda z, x: (x, 0, z), zs, xs, wall, [(0, 0)])
+    wall_grid("Hall_Side", lambda z, y: (HALL, y, z), [0, HALL_TOP], [end, 0], wall)
+    wall_grid("Hall_End", lambda z, x: (x, end, z), [0, HALL_TOP], [0, HALL], wall)
+    wall_grid("Hall_Ceiling", lambda y, x: (x, y, HALL_TOP), [end, 0], [0, HALL], ceiling)
+    wall_grid("Wall_Window", lambda x, z: (x, DEPTH, z), [0, *(e for w in WINDOWS for e in w), WIDTH],
+              [0, SILL, HEAD, HEIGHT], wall, [(1, 1), (1, 3)])
     for x in WINDOWS:
         build_window(x, white, blind)
 
-    for name, x, y in (("Left", (0, .014), (0, DEPTH)), ("Right", (WIDTH - .014, WIDTH), (0, DEPTH)),
+    for name, x, y in (("Left", (0, .014), (end, DEPTH)), ("Hall", (HALL - .014, HALL), (end, .014)),
+                       ("Door", (HALL, 1.215), (0, .014)), ("Closet", (3.145, WIDTH), (0, .014)), ("Right", (WIDTH - .014, WIDTH), (0, DEPTH)),
                        ("Window", (0, WIDTH), (DEPTH - .014, DEPTH))):
         box("Shell", f"Skirting_{name}", x, y, (0, .09), white, .004)
 
-    # The room door is in the dresser's corner and swings in against that wall, onto the stopper.
-    build_opening("Door", (.09, .89), 1, white, metal)
+    # The room door is at the end of the hall and swings in against the dresser's wall, onto the stopper.
+    build_opening("Door", (.09, .89), 1, white, metal, end, lever=True)
     build_opening("Closet", (1.28, 3.08), 4, white, metal)
-    rubber = material("Door_Stopper_Rubber", "1C1C1E", .8)
-    for name, x, radius, mat in (("Base", (.014, .020), .018, metal), ("Post", (.020, .068), .008, metal),
-                                 ("Tip", (.068, .088), .014, rubber)):
-        tube("Shell", f"Door_Stopper_{name}", (x[0], .74, .05), (x[1], .74, .05), radius, mat)
+    at, rubber = (end + .74, .05), material("Door_Stopper_Rubber", "E9E8E4", .6)
+    tube("Shell", "Door_Stopper_Base", (.014, *at), (.019, *at), .015, metal)
+    tube("Shell", "Door_Stopper_Core", (.019, *at), (.082, *at), .0055, metal)
+    for i in range(9):                              # the turns of its spring
+        tube("Shell", "Door_Stopper_Spring", (.020 + i * .007, *at), (.024 + i * .007, *at), .009, metal)
+    tube("Shell", "Door_Stopper_Tip", (.082, *at), (.098, *at), .012, rubber)
 
 
-def build_window(x, white, blind):
+def build_window(x, white, blind, tilt=28):
     y0, y1 = DEPTH, DEPTH + WALL
     t = .012                                       # white lining of the recess
     box("Window", "Recess", (x[0], x[0] + t), (y0 - .002, y1), (SILL, HEAD), white)
@@ -239,7 +264,7 @@ def build_window(x, white, blind):
     box("Window", "Sill", (x[0] - .02, x[1] + .02), (y0 - .035, y1), (SILL - .012, SILL + .012), white, .004)
     f, glass = .035, (y1 - .05, y1 - .015)
     for z in ((SILL, SILL + f), (HEAD - f, HEAD), ((SILL + HEAD - f) / 2, (SILL + HEAD + f) / 2)):
-        box("Window", "Frame", x, glass, z, white, .003)
+        box("Window", "Frame", (x[0] + f, x[1] - f), glass, z, white, .003)     # between the sides: overlaps bake black
     for side in ((x[0], x[0] + f), (x[1] - f, x[1])):
         box("Window", "Frame", side, glass, (SILL, HEAD), white, .003)
     sky = material("Daylight", "FFEBCB", 1, 1.15)
@@ -248,10 +273,10 @@ def build_window(x, white, blind):
     inner = (x[0] + t + .004, x[1] - t - .004)
     box("Window", "Blind_Rail", inner, (y0 + .03, y0 + .065), (HEAD - t - .035, HEAD - t), blind, .003)
     box("Window", "Blind_Base", inner, (y0 + .035, y0 + .06), (SILL + .016, SILL + .028), blind, .003)
-    z, half, tilt = SILL + .045, .0125, math.radians(28)
+    z, half = SILL + .045, .0125
     while z < HEAD - t - .045:
         slat = box("Window", "Blind_Slat", inner, (-half, half), (-.0006, .0006), blind)
-        slat.data.transform(Matrix.Translation((0, y0 + .0475, z)) @ Matrix.Rotation(tilt, 4, "X"))
+        slat.data.transform(Matrix.Translation((0, y0 + .0475, z)) @ Matrix.Rotation(math.radians(tilt), 4, "X"))
         z += .022
     for cord in (inner[0] + .07, inner[1] - .07):
         box("Window", "Blind_Cord", (cord - .0008, cord + .0008), (y0 + .0467, y0 + .0483),
@@ -260,22 +285,26 @@ def build_window(x, white, blind):
     box("Window", "Blind_Wand", (wand - .003, wand + .003), (y0 + .018, y0 + .024), (HEAD - .65, HEAD - .04), blind)
 
 
-def build_opening(name, x, leaves, white, metal):
+def build_opening(name, x, leaves, white, metal, y=0, lever=False, knob=None):
     top, trim = 2.03, .065
-    box("Shell", f"{name}_Trim", (x[0] - trim, x[0]), (0, .018), (0, top + trim), white, .003)
-    box("Shell", f"{name}_Trim", (x[1], x[1] + trim), (0, .018), (0, top + trim), white, .003)
-    box("Shell", f"{name}_Trim", x, (0, .018), (top, top + trim), white, .003)
+    box("Shell", f"{name}_Trim", (x[0] - trim, x[0]), (y, y + .018), (0, top + trim), white, .003)
+    box("Shell", f"{name}_Trim", (x[1], x[1] + trim), (y, y + .018), (0, top + trim), white, .003)
+    box("Shell", f"{name}_Trim", x, (y, y + .018), (top, top + trim), white, .003)
     width = (x[1] - x[0]) / leaves
     for i in range(leaves):
         a, b = x[0] + i * width + .002, x[0] + (i + 1) * width - .002
-        box("Shell", f"{name}_Leaf", (a, b), (0, .008), (.01, top - .003), white, .002)
+        box("Shell", f"{name}_Leaf", (a, b), (y, y + .008), (.01, top - .003), white, .002)
         inset = min(.09, width * .2)
         for z in ((.2, .92), (1.06, 1.88)):
-            box("Shell", f"{name}_Panel", (a + inset, b - inset), (.008, .014), z, white, .005)
-    knobs = [x[0] + width * n for n in (1, 3)] if leaves == 4 else [x[1] - .07]
-    for k, knob in enumerate(knobs):
-        at = knob + (.05 if leaves == 4 and k == 0 else -.05 if leaves == 4 else 0)
-        soft_box("Shell", f"{name}_Knob", (at, .045, 1.0), (.05, .05, .05), metal, 2, 20)
+            box("Shell", f"{name}_Panel", (a + inset, b - inset), (y + .008, y + .014), z, white, .005)
+    if lever:                                       # pointing back across the door
+        at = x[1] - .065
+        tube("Shell", f"{name}_Lever", (at, y + .008, 1.0), (at, y + .018, 1.0), .027, metal, 24)
+        tube("Shell", f"{name}_Lever", (at, y + .018, 1.0), (at, y + .060, 1.0), .010, metal, 16)
+        box("Shell", f"{name}_Lever", (at - .115, at + .010), (y + .050, y + .064), (.990, 1.010), metal, .005, 3)
+        return
+    for at in (x[0] + width + .05, x[0] + width * 3 - .05) if leaves == 4 else (knob or x[1] - .07,):
+        soft_box("Shell", f"{name}_Knob", (at, y + .045, 1.0), (.05, .05, .05), metal, 2, 20)
 
 
 def build_desk():
@@ -296,8 +325,8 @@ def build_desk():
     box(g, "Plinth", column, (front + .045, front + .06), (0, .07), oak["x"])
 
 
-def build_laptop():
-    body = material("Laptop_Body", "25272B", .45)
+def build_laptop(colour="25272B", at=(1.55, DEPTH - .016 - .508 + .03, DESK_TOP), turn=4):
+    body = material("Laptop_Body", colour, .45)
     keys = material("Laptop_Keys", "0E0F11", .6)
     pad = material("Laptop_Trackpad", "34373C", .35)
     screen = material("Laptop_Screen", "1F5C9C", .3, .9)
@@ -325,9 +354,10 @@ def build_laptop():
     hinge = Matrix.Translation((0, d - .006, h)) @ Matrix.Rotation(math.radians(-18), 4, "X")
     for obj in lid:
         obj.data.transform(hinge)
-    place = Matrix.Translation((1.55, DEPTH - .016 - .508 + .03, DESK_TOP)) @ Matrix.Rotation(math.radians(4), 4, "Z")
+    place = Matrix.Translation(at) @ Matrix.Rotation(math.radians(turn), 4, "Z")
     for obj in parts + lid:
         obj.data.transform(place)
+    return place @ hinge                             # where the lid is, for adding to its screen
 
 
 def build_bookshelf():
@@ -360,8 +390,8 @@ def build_bed():
     metal = material("Bed_Metal", "2A2B2D", .4)
     sheet = material("Sheet_White", "ECECEA", .95)
     cover = textured("Duvet_Blue_Grey", "4C6078", "566B84", (300, 300, 300), .95, detail=2)
-    x0, x1 = WIDTH - .03 - .97, WIDTH - .03
-    y0, y1 = DEPTH - .04 - 1.92, DEPTH - .04
+    x0, x1 = WIDTH - .015 - .97, WIDTH - .015
+    y0, y1 = DEPTH - .64 - 1.92, DEPTH - .64
     # Slim, open metal frame with nothing at the head or foot.
     rail, r = .275, .014
     for x in (x0 + r, (x0 + x1) / 2, x1 - r):
@@ -384,14 +414,78 @@ def build_monitor():
     shell = material("Monitor_Shell", "17181A", .4)
     screen = material("Monitor_Screen", "1F5C9C", .3, .9)
     print_ = material("Monitor_Lettering", "C9CCD0", .5)
-    g, x, y, z = "Monitor", .775, DEPTH - .17, BOOKSHELF_TOP
+    g, x, y, z = "Monitor", .895, DEPTH - .185, BOOKSHELF_TOP      # the bookshelf's right side, by the desk
     w, h, low = .50, .315, z + .075
-    box(g, "Foot", (x - .11, x + .11), (y - .08, y + .08), (z, z + .012), shell, .004)
-    box(g, "Neck", (x - .025, x + .025), (y + .012, y + .03), (z + .01, low + .12), shell, .004)
-    box(g, "Panel", (x - w / 2, x + w / 2), (y - .018, y + .014), (low, low + h), shell, .004)
-    box(g, "Display", (x - w / 2 + .012, x + w / 2 - .012), (y - .0186, y - .018), (low + .026, low + h - .012), screen)
-    upright = Matrix.Translation((x, y - .0186, low + .008)) @ Matrix.Rotation(math.pi / 2, 4, "X")
+    box(g, "Foot", (x - .09, x + .09), (y - .07, y + .07), (z, z + .012), shell, .004)
+    before = set(bpy.data.objects)
+    box(g, "Neck", (-.025, .025), (.012, .03), (z + .01, low + .12), shell, .004)
+    box(g, "Panel", (-w / 2, w / 2), (-.018, .014), (low, low + h), shell, .004)
+    box(g, "Display", (-w / 2 + .012, w / 2 - .012), (-.0186, -.018), (low + .026, low + h - .012), screen)
+    upright = Matrix.Translation((0, -.0186, low + .008)) @ Matrix.Rotation(math.pi / 2, 4, "X")
     lettering(g, "Brand", "PHILIPS", .013, upright, print_)
+    # Turned on its foot to whoever sits in the chair.
+    place = Matrix.Translation((x, y, 0)) @ Matrix.Rotation(math.atan2(CHAIR[0] - x, y - CHAIR[1]), 4, "Z")
+    for obj in set(bpy.data.objects) - before:
+        obj.matrix_world = place @ obj.matrix_world
+
+
+def turned(group, name, centre, profile, mat, steps=40):
+    """A round shape from its outline: (radius, height) points, bottom to top."""
+    verts = [Vector(centre) + Vector((r * math.cos(a), r * math.sin(a), z))
+             for r, z in profile for a in (2 * math.pi * i / steps for i in range(steps))]
+    faces = [(k * steps + i, k * steps + (i + 1) % steps, (k + 1) * steps + (i + 1) % steps, (k + 1) * steps + i)
+             for k in range(len(profile) - 1) for i in range(steps)]
+    faces.append(tuple(range(len(verts) - steps, len(verts))))
+    mesh = bpy.data.meshes.new(name)
+    mesh.from_pydata(verts, [], faces)
+    return add(group, name, mesh, mat, smooth=True)
+
+
+def build_nest_hub():
+    """A Google Nest Hub (2nd gen) in the desk's back corner, turned to the chair: 177 x 120 x 70 mm, showing one of Roger's sunsets."""
+    fabric, white = textured("Hub_Fabric", "A3A5A8", "C2C4C7", (1100, 1100, 1100), .95, detail=1), material("Hub_White", "EDEDEC", .45)
+    cord, glass = material("Hub_Cord", "E6E7E8", .5), pictured("Hub_Screen", ROOT / "site/assets/photography/sunset-cathedral.jpg", .3)
+    g, before = "Nest_Hub", set(bpy.data.objects)
+    turned(g, "Base", (0, 0, 0), [(.001, 0), (.0345, 0), (.0360, .003), (.0355, .014), (.0340, .026), (.0320, .034), (.002, .036)], fabric)
+    foot = next(o for o in bpy.data.objects if o not in before)
+    foot.data.transform(Matrix.Translation((0, .006, 0)) @ Matrix.Diagonal((1.95, .93, 1, 1)))
+    w, h, screen = .1774, .1050, (.0775, .0415)
+    round_ = [(sx * (w / 2 - .013) + .013 * math.cos(a), h / 2 + sz * (h / 2 - .013) + .013 * math.sin(a))
+              for sx, sz, start in ((1, 1, 0), (-1, 1, 1), (-1, -1, 2), (1, -1, 3)) for a in (math.pi / 2 * (start + i / 5) for i in range(6))]
+    n, mesh = len(round_), bpy.data.meshes.new("Frame")
+    mesh.from_pydata([(x, y, z) for y in (-.0042, .0042) for x, z in round_], [],
+                     [tuple(range(n)), tuple(range(2 * n - 1, n - 1, -1)), *((i, i + n, (i + 1) % n + n, (i + 1) % n) for i in range(n))])
+    slab = add(g, "Frame", mesh, white)
+    picture = next(node for node in glass.node_tree.nodes if node.type == "TEX_IMAGE").image
+    spare = max(0, 1 - picture.size[0] / picture.size[1] / (screen[0] / screen[1])) / 2       # crop to the screen's shape
+    mesh = bpy.data.meshes.new("Screen")
+    low, high = h / 2 - screen[1], h / 2 + screen[1]
+    mesh.from_pydata([(-screen[0], -.0046, low), (screen[0], -.0046, low), (screen[0], -.0046, high), (-screen[0], -.0046, high)], [], [(0, 1, 2, 3)])
+    for corner, at in zip(mesh.uv_layers.new(name="UVMap").data, ((0, spare), (1, spare), (1, 1 - spare), (0, 1 - spare))):
+        corner.uv = at
+    face = add(g, "Screen", mesh, glass)
+    lean = Matrix.Translation((0, -.030, .024)) @ Matrix.Rotation(math.radians(-22), 4, "X")
+    for obj in (slab, face):
+        obj.matrix_world = lean
+    tube(g, "Cord", (0, .042, .010), (.02, .080, .003), .0019, cord, 8)
+    x, y = DESK_X[1] - .104, DEPTH - .110
+    place = Matrix.Translation((x, y, DESK_TOP)) @ Matrix.Rotation(math.radians(-24), 4, "Z")
+    for obj in set(bpy.data.objects) - before:
+        obj.matrix_world = place @ obj.matrix_world
+
+
+def chair_base(g, dark):
+    parts = []
+    parts.append(box(g, "Plate", (-.12, .12), (-.12, .12), (.385, .415), dark, .006))
+    parts.append(tube(g, "Column", (0, 0, .10), (0, 0, .39), .026, dark, 20))
+    for i in range(5):
+        a = 2 * math.pi * i / 5 + .3
+        reach = Vector((math.cos(a), math.sin(a), 0))
+        parts.append(tube(g, "Spoke", Vector((0, 0, .125)), reach * .29 + Vector((0, 0, .078)), .017, dark))
+        across, at = Vector((-reach.y, reach.x, 0)), reach * .29 + Vector((0, 0, .028))
+        parts.append(tube(g, "Caster", at - across * .022, at + across * .022, .028, dark, 20))
+        parts.append(tube(g, "Caster_Pin", at, at + Vector((0, 0, .055)), .008, dark, 8))
+    return parts
 
 
 def build_chair():
@@ -413,16 +507,8 @@ def build_chair():
         parts.append(soft_box(g, "Arm_Pad", (x, .0, .69), (.075, .34, .055), leather, 4, 32))
         parts.append(tube(g, "Arm_Post", (x, .12, .68), (x * .85, .13, .44), .014, dark))
         parts.append(tube(g, "Arm_Post", (x, -.12, .68), (x * .85, -.13, .44), .014, dark))
-    parts.append(box(g, "Plate", (-.12, .12), (-.12, .12), (.385, .415), dark, .006))
-    parts.append(tube(g, "Column", (0, 0, .10), (0, 0, .39), .026, dark, 20))
-    for i in range(5):
-        a = 2 * math.pi * i / 5 + .3
-        reach = Vector((math.cos(a), math.sin(a), 0))
-        parts.append(tube(g, "Spoke", Vector((0, 0, .125)), reach * .29 + Vector((0, 0, .078)), .017, dark))
-        across, at = Vector((-reach.y, reach.x, 0)), reach * .29 + Vector((0, 0, .028))
-        parts.append(tube(g, "Caster", at - across * .022, at + across * .022, .028, dark, 20))
-        parts.append(tube(g, "Caster_Pin", at, at + Vector((0, 0, .055)), .008, dark, 8))
-    place = Matrix.Translation((1.24, 2.42, 0)) @ Matrix.Rotation(math.radians(-22), 4, "Z")
+    parts += chair_base(g, dark)
+    place = Matrix.Translation((*CHAIR, 0)) @ Matrix.Rotation(math.radians(-22), 4, "Z")
     for obj in parts:
         obj.data.transform(place)
 
@@ -431,7 +517,7 @@ def build_dresser():
     """Against the left wall, with the TV on the wall above it."""
     brown = wood("Dresser_Brown", "4A2C1B", "6B432D")
     metal = material("Dresser_Knobs", "8D8A84", .35)
-    g, back, front, y0, y1, top = "Dresser", .016, .496, .86, 2.76, .84     # starts just past the door stopper
+    g, back, front, y0, y1, top = "Dresser", .016, .496, .55, 2.45, .84     # starts just past the door stopper
     box(g, "Body", (back, front - .02), (y0 + .01, y1 - .01), (.06, top - .022), brown["z"], .002)
     box(g, "Top", (back, front + .012), (y0, y1), (top - .022, top), brown["y"], .004)
     box(g, "Plinth", (back + .02, front - .05), (y0 + .03, y1 - .03), (0, .06), brown["y"])
@@ -448,7 +534,7 @@ def build_tv():
     shell = material("TV_Shell", "111214", .4)
     screen = material("TV_Screen", "08090B", .12)
     print_ = material("TV_Lettering", "D4D6D9", .5)
-    g, y, low, w, h = "TV", 1.81, 1.08, 1.23, .71      # 55 inches
+    g, y, low, w, h = "TV", 1.50, 1.08, 1.23, .71      # 55 inches
     box(g, "Mount", (0, .045), (y - .15, y + .15), (low + .16, low + .40), shell)
     box(g, "Panel", (.045, .095), (y - w / 2, y + w / 2), (low, low + h), shell, .005)
     box(g, "Display", (.095, .0956), (y - w / 2 + .01, y + w / 2 - .01), (low + .026, low + h - .01), screen)
@@ -457,19 +543,27 @@ def build_tv():
         lettering(g, "Brand", text, .017, Matrix.Translation((.0956, y + along, low + .007)) @ facing, print_)
 
 
-def place_camera():
-    """The real ZV-E10 model, only to see it in place and catch its shadow."""
-    before = set(bpy.data.objects)
-    bpy.ops.import_scene.gltf(filepath=str(ROOT / "site/assets/camera/zv-e10.glb"))
-    added = [o for o in bpy.data.objects if o not in before]
-    bpy.context.view_layer.update()
-    bottom = min((o.matrix_world @ Vector(c)).z for o in added if o.type == "MESH" for c in (v.co for v in o.data.vertices))
-    move = (Matrix.Translation((CAMERA_SPOT[0], CAMERA_SPOT[1], CAMERA_SPOT[2] - bottom))
-            @ Matrix.Rotation(math.radians(180 - 14), 4, "Z"))   # rear screen toward the room
-    for obj in added:
-        obj["group"] = "ZV-E10"
-        if obj.parent is None:
-            obj.matrix_world = move @ obj.matrix_world
+def area(name, location, target, size, energy, colour):
+    data = bpy.data.lights.new(name, "AREA")
+    data.shape, data.size, data.size_y, data.energy = "RECTANGLE", *size, energy
+    data.color = linear(colour)[:3]
+    obj = bpy.data.objects.new(name, data)
+    bpy.context.scene.collection.objects.link(obj)
+    obj.location = location
+    obj.rotation_euler = (Vector(target) - Vector(location)).to_track_quat("-Z", "Y").to_euler()
+    obj.visible_camera = False
+
+
+def sunlight(direction, energy):
+    """Low, warm sun through the windows."""
+    sun = bpy.data.lights.new("Sun", "SUN")
+    sun.energy, sun.angle, sun.color = energy, math.radians(.6), linear("FFBE72")[:3]
+    obj = bpy.data.objects.new("Sun", sun)
+    bpy.context.scene.collection.objects.link(obj)
+    obj.rotation_euler = Vector(direction).to_track_quat("-Z", "Y").to_euler()
+    for obj in bpy.context.scene.objects:           # the sky card must not block the sun
+        if obj.get("group") == "Sky":
+            obj.visible_shadow = obj.visible_diffuse = False
 
 
 def light_room():
@@ -481,28 +575,11 @@ def light_room():
     background.inputs[0].default_value = linear("FBF3EA")
     background.inputs[1].default_value = .6
 
-    def area(name, location, target, size, energy, colour):
-        data = bpy.data.lights.new(name, "AREA")
-        data.shape, data.size, data.size_y, data.energy = "RECTANGLE", *size, energy
-        data.color = linear(colour)[:3]
-        obj = bpy.data.objects.new(name, data)
-        scene.collection.objects.link(obj)
-        obj.location = location
-        obj.rotation_euler = (Vector(target) - Vector(location)).to_track_quat("-Z", "Y").to_euler()
-        obj.visible_camera = False
-
     for i, x in enumerate(WINDOWS):
         middle, high = sum(x) / 2, (SILL + HEAD) / 2
         area(f"Window_{i}", (middle, DEPTH - .06, high), (middle, 0, high - .5), (x[1] - x[0] - .06, HEAD - SILL - .1), 13, "FFF1E0")
     area("Ceiling_Fill", (WIDTH / 2, 1.4, HEIGHT - .03), (WIDTH / 2, 1.4, 0), (1.6, 1.6), 25, "FFF6EA")
-    sun = bpy.data.lights.new("Sun", "SUN")
-    sun.energy, sun.angle, sun.color = 17, math.radians(.6), linear("FFBE72")[:3]
-    obj = bpy.data.objects.new("Sun", sun)
-    scene.collection.objects.link(obj)
-    obj.rotation_euler = Vector((.30, -1, -.54)).to_track_quat("-Z", "Y").to_euler()
-    for obj in scene.objects:                       # the sky card must not block the sun
-        if obj.get("group") == "Sky":
-            obj.visible_shadow = obj.visible_diffuse = False
+    sunlight((.30, -1, -.54), 17)
 
 
 def build():
@@ -513,21 +590,19 @@ def build():
     build_bookshelf()
     build_bed()
     build_monitor()
+    build_nest_hub()
     build_chair()
     build_dresser()
     build_tv()
-    place_camera()
     light_room()
 
 
 # ------------------------------------------------------------------ previews
-VIEWS = {   # position, target, horizontal field of view
-    "from-door": ((2.25, .12, 1.7), (1.35, 3.4, .85), 84),
-    "desk": ((1.75, 1.75, 1.5), (1.32, 3.4, .72), 66),
-    "bed": ((.75, .75, 1.55), (2.9, 2.6, .4), 62),
-    "dresser": ((2.75, 1.35, 1.45), (0, 2.0, .85), 64),
-    "door": ((1.7, 3.0, 1.6), (1.7, 0, 1.0), 80),
-}
+def views():
+    """What the visitor sees facing each wall: position, target, horizontal field of view."""
+    x, y, z = STAND
+    return {name: (STAND, (x + dx, y + dy, z - .22), 86)
+            for name, (dx, dy) in {"window": (0, 1), "right": (1, 0), "door": (0, -1), "left": (-1, 0)}.items()}
 
 
 def use_gpu():
@@ -552,7 +627,7 @@ def render_views(output):
     eye = bpy.data.objects.new("Preview", data)
     scene.collection.objects.link(eye)
     scene.camera = eye
-    for name, (position, target, fov) in VIEWS.items():
+    for name, (position, target, fov) in views().items():
         eye.location, data.angle = position, math.radians(fov)
         eye.rotation_euler = (Vector(target) - Vector(position)).to_track_quat("-Z", "Y").to_euler()
         scene.render.filepath = str(Path(output) / f"bedroom-{name}.png")
@@ -561,18 +636,19 @@ def render_views(output):
 
 # ------------------------------------------------------------------ bake and export
 ROOM = ("Shell", "Window")                      # one texture for these, one for the furniture
-TRIANGLES = {"ZV-E10": 7000, "Bed": 9000, "Chair": 9000}
+TRIANGLES = {"Bed": 9000, "Chair": 9000}
 DETAIL = {"Carpet": 1.6, "Wall_Light_Grey": .6, "Ceiling": .4}     # texture share; the rest is 1
 
 
+# Where room.js stands the visitor; keep it in step. Surfaces that cannot be seen from here are dropped.
+STAND = (1.7, 1.6, 1.5)
+
+
 def visitor_eyes():
-    """Every place room.js can put the visitor; keep these numbers in step with it."""
-    for turn in range(24):
-        for pitch in (.1, .25, .49):
-            yaw = 2 * math.pi * turn / 24
-            yield Vector((min(3.1, max(.35, 1.8 + 1.75 * math.sin(yaw) * math.cos(pitch))),
-                          min(3.25, max(.12, 1.76 - 1.75 * math.cos(yaw) * math.cos(pitch))),
-                          1.27 + 1.75 * math.sin(pitch)))
+    for x in (-.05, .05):                       # a little around the spot, so no edge is left open
+        for y in (-.05, .05):
+            for z in (-.05, .05):
+                yield Vector(STAND) + Vector((x, y, z))
 
 
 def join_groups():
@@ -580,8 +656,7 @@ def join_groups():
     scene, graph, groups = bpy.context.scene, bpy.context.evaluated_depsgraph_get(), {}
     originals = [o for o in scene.objects if o.type in ("MESH", "EMPTY")]
     for obj in originals:
-        # Camera lettering, wheel marker and glass are smaller than a pixel from across the room.
-        if obj.type == "MESH" and not obj.name.startswith(("Label_", "Wheel_Highlight", "Screen_Glass")):
+        if obj.type == "MESH":
             mesh = bpy.data.meshes.new_from_object(obj.evaluated_get(graph), depsgraph=graph)
             mesh.transform(obj.matrix_world)
             groups.setdefault(obj["group"], []).append(mesh)
@@ -625,7 +700,9 @@ def drop_hidden_faces(objects):
     for name, obj in objects.items():
         if name in ("Window", "Sky"):               # seen through the blinds
             continue
-        hidden = [f.index for f in obj.data.polygons if not visible(obj.data, f)]
+        seen = {f.index for f in obj.data.polygons if visible(obj.data, f)}
+        edge = {v for i in seen for v in obj.data.polygons[i].vertices}     # neighbours stay, so folds have no holes
+        hidden = [f.index for f in obj.data.polygons if f.index not in seen and edge.isdisjoint(f.vertices)]
         work = bmesh.new()
         work.from_mesh(obj.data)
         work.faces.ensure_lookup_table()
@@ -645,13 +722,14 @@ def simplify(obj, triangles):
 def unwrap(objects):
     bpy.ops.object.select_all(action="DESELECT")
     for obj in objects:
-        # The new layer takes the bake; the camera's own textures keep reading the old one.
+        # The new layer takes the bake; textures already on an object keep reading the old one.
         obj.data.uv_layers.active = obj.data.uv_layers.new(name="Atlas")
         obj.select_set(True)
     bpy.context.view_layer.objects.active = objects[0]
     bpy.ops.object.mode_set(mode="EDIT")
     bpy.ops.mesh.select_all(action="SELECT")
-    bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=0)
+    # Without correct_aspect=False, materials with a picture (the posters) get squashed to its shape.
+    bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=0, correct_aspect=False)
     bpy.ops.object.mode_set(mode="OBJECT")
     for obj in objects:
         uvs = obj.data.uv_layers["Atlas"].data
@@ -708,10 +786,13 @@ def export(path, size=2048, samples=64):
         simplify(groups[name], triangles)
     baked = []
     for name, objects in (("Room", [o for n, o in groups.items() if n in ROOM]),
-                          ("Furniture", [o for n, o in groups.items() if n not in (*ROOM, "Sky")])):
+                          ("Furniture", [o for n, o in groups.items() if n not in (*ROOM, "Sky", "Mirror")])):
         unwrap(objects)
         baked.append((objects, bake(name, objects, size, samples)))
     bpy.data.objects.remove(groups.pop("Sky"))      # room.js paints the sky as its background
+    if "Mirror" in groups:                          # room.js draws the reflection
+        groups["Mirror"].data.materials.clear()
+        groups["Mirror"].data.materials.append(bpy.data.materials.new("Mirror"))
     for objects, mat in baked:                      # after both bakes, so each lights the other
         for obj in objects:
             obj.data.materials.clear()
@@ -723,7 +804,7 @@ def export(path, size=2048, samples=64):
         obj.select_set(True)
     path.parent.mkdir(parents=True, exist_ok=True)
     bpy.ops.export_scene.gltf(filepath=str(path), use_selection=True, export_normals=False,
-                              export_image_format="WEBP", export_image_quality=88)
+                              export_image_format="WEBP", export_image_quality=95)
     print("room:", path, path.stat().st_size, {n: sum(len(f.vertices) - 2 for f in o.data.polygons) for n, o in groups.items()})
 
 

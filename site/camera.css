@@ -249,6 +249,7 @@
  .camera-v2 .camera-turn:focus-visible { outline:2px solid #c8102e; outline-offset:3px; }
  .camera-v2 .camera-turn:active { transform:translate(-50%,-50%) scale(.97); }
  .camera-v2 .camera-turn-left { left:3.5%; top:52%; }
+ .camera-v2 .camera-turn-right { left:96.5%; top:52%; }
  .camera-v2 .camera-turn-top { left:50%; top:5%; }
  .camera-v2 .camera-turn-top[aria-pressed=true] svg { transform:rotate(180deg); }
  .camera-v2 .camera-3d-intro .camera-turn { opacity:0; pointer-events:none; }
@@ -305,17 +306,5 @@
  .camera-v2 .camera-turn-home { left:3.5%; top:calc(52% + 64px); opacity:0; pointer-events:none; visibility:hidden; transition:opacity .16s ease-out, visibility 0s .16s; }
  .camera-v2 .camera-exploring .camera-turn-home { opacity:.85; pointer-events:auto; visibility:visible; transition:opacity .2s ease-out; }
  .camera-v2 .camera-exploring .camera-turn-home:hover { opacity:1; }
- .camera-v2 .camera-room { position:absolute; left:50%; top:98%; transform:translate(-50%,-50%); opacity:0; pointer-events:none; visibility:hidden; transition:opacity .16s ease-out, visibility 0s .16s; }
- .camera-v2 .camera-exploring .camera-room { opacity:1; pointer-events:auto; visibility:visible; transition:opacity .2s ease-out; }
- .camera-v2 .camera-room:active { transform:translate(-50%,-50%) scale(.97); }
 }
-/* The childhood bedroom (room.js) and the button that opens it. */
-.camera-v2 :is(.camera-room,.room-close) { min-height:var(--target); padding:0 var(--space-4); border-radius:var(--corner); color:var(--white); background:#1d1e20; font-weight:550; white-space:nowrap; }
-.camera-v2 :is(.camera-room,.room-close):hover { background:#000; }
-.camera-v2 :is(.camera-room,.room-close):focus-visible { outline:2px solid #c8102e; outline-offset:3px; }
-.room { width:100%; height:100%; max-width:none; max-height:none; padding:0; border:0; overflow:hidden; background:var(--display); }
-.room canvas { cursor:grab; touch-action:none; }
-.room canvas:active { cursor:grabbing; }
-.room-close { position:absolute; left:var(--space-6); top:var(--space-6); }
-.room-close:active { transform:scale(.97); }
 @keyframes camera-hint { 0%,40% { box-shadow:inset 0 0 0 2px #ffffffa0; } 100% { box-shadow:inset 0 0 0 2px #ffffff00; } }

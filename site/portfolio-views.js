@@ -1,5 +1,5 @@
 export const photoThumb=src=>src.replace('photography/','photography/thumbs/').replace(/\.jpg$/,'.webp');
-import { extraMemoryCards } from './sd-cards.js?v=card-collections-1';
+import { extraMemoryCards } from './sd-cards.js?v=rooms-2';
 import { socialIcons } from './social-icons.js?v=contact-socials-20261117-1';
 import { sections } from './sections.js?v=content-names-20261117-1';
 

@@ -117,8 +117,9 @@ async function start({ intro }) {
   const cardShell = model.getObjectByName('SD_clipped-corner_shell');
   const cardSeat = memoryCard?.position.clone();
   const seatedCardRotation = memoryCard?.quaternion.clone();
-  const cardSpin = new THREE.Quaternion();
-  const cardSpinAxis = new THREE.Vector3(0, 0, 1);
+  // Label toward the viewer, who is at -Z, with a slight lean.
+  const cardShown = new THREE.Quaternion().setFromEuler(new THREE.Euler(.16, -Math.PI / 2 + .22, 0, 'YXZ'));
+  const cardFacing = new THREE.Quaternion();
   const closedHatch = hatch?.quaternion.clone();
   const openHatch = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), 103 * Math.PI / 180);
   const shellMaterials = [];
@@ -128,6 +129,27 @@ async function start({ intro }) {
       shellMaterials.push(node.material);
     }
   });
+  // The card's name goes over the blank face label, so a swap shows which card went in.
+  const nameplate = document.createElement('canvas');
+  nameplate.width = 256; nameplate.height = 320;
+  const nameTexture = new THREE.CanvasTexture(nameplate);
+  nameTexture.colorSpace = THREE.SRGBColorSpace;
+  if (memoryCard) {
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(1.92, 2.4),
+      new THREE.MeshStandardMaterial({ map: nameTexture, roughness: .6 }));
+    face.position.set(-.115, 1.42, 0);
+    face.rotation.y = -Math.PI / 2;
+    memoryCard.add(face);
+  }
+  function printName(name) {
+    const ink = nameplate.getContext('2d');
+    ink.fillStyle = '#ece9e0'; ink.fillRect(0, 0, 256, 320);
+    ink.fillStyle = '#c8102e'; ink.fillRect(0, 0, 256, 40);
+    ink.fillStyle = '#1d1e20'; ink.textAlign = 'center'; ink.textBaseline = 'middle';
+    ink.font = '600 44px Archivo, sans-serif';
+    ink.fillText(name, 128, 180, 232);
+    nameTexture.needsUpdate = true;
+  }
   const printed = model.getObjectByName('ZV-E10')?.userData.portfolio_labels === true;
   camera.classList.toggle('camera-printed-model', printed);
   (printed ? ['Label_C2'] : HIDDEN_LABELS).forEach(n => {
@@ -217,8 +239,8 @@ async function start({ intro }) {
         cardSeat.y - cardTravel.slot * sdPose.slide - cardTravel.drop * air,
         cardSeat.z + cardTravel.depth * air ** 2,
       );
-      cardSpin.setFromAxisAngle(cardSpinAxis, cardTravel.roll * air);
-      memoryCard.quaternion.copy(seatedCardRotation).multiply(cardSpin);
+      memoryCard.parent.getWorldQuaternion(cardFacing).invert().multiply(cardShown);
+      memoryCard.quaternion.slerpQuaternions(seatedCardRotation, cardFacing, THREE.MathUtils.smoothstep(air, 0, .3));
     } else if (introAnim) {
       const k = Math.min(1, (now - introAnim.start) / introAnim.duration);
       // A shallow wind-up and settle give the body weight without delaying input.
@@ -345,7 +367,7 @@ async function start({ intro }) {
   }).observe(document.body, { attributes: true, attributeFilter: ['data-camera-view'] });
 
   // ---------------------------------------------------------------- explore arrows
-  // Two arrows beside the body: the left one turns it a quarter turn at a time,
+  // Arrows beside the body: left and right turn it a quarter turn either way,
   // the top one tilts it to show the top plate. The chosen pose holds until changed.
   const rest = { yaw: 0, pitch: 0 };
   const TILT = -1.05;
@@ -353,11 +375,11 @@ async function start({ intro }) {
   const explore = document.createElement('div');
   explore.className = 'camera-explore';
   explore.innerHTML =
-    `<button type="button" class="camera-turn camera-turn-left" title="Turn the camera" aria-label="Turn the camera">${arrowIcon('M19 12H5M11 6l-6 6 6 6')}</button>` +
+    `<button type="button" class="camera-turn camera-turn-left" title="Turn the camera left" aria-label="Turn the camera left">${arrowIcon('M19 12H5M11 6l-6 6 6 6')}</button>` +
+    `<button type="button" class="camera-turn camera-turn-right" title="Turn the camera right" aria-label="Turn the camera right">${arrowIcon('M5 12h14M13 6l6 6-6 6')}</button>` +
     `<button type="button" class="camera-turn camera-turn-top" title="Tilt the camera" aria-label="Tilt to see the top" aria-pressed="false">${arrowIcon('M12 19V5M6 11l6-6 6 6')}</button>` +
-    `<button type="button" class="camera-turn camera-turn-home" aria-label="Back to the screen" title="Back to the screen">${arrowIcon('M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11')}</button>` +
-    `<button type="button" class="camera-room" aria-live="polite">See my childhood bedroom</button>`;
-  const [turnButton, tiltButton, homeButton, roomButton] = explore.children;
+    `<button type="button" class="camera-turn camera-turn-home" aria-label="Back to the screen" title="Back to the screen">${arrowIcon('M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11')}</button>`;
+  const [turnButton, rightButton, tiltButton, homeButton] = explore.children;
   const goTo = () => {
     turn.targetYaw = rest.yaw;
     turn.targetPitch = rest.pitch;
@@ -379,32 +401,16 @@ async function start({ intro }) {
     // The button hides once home; keep keyboard focus on a control that stays.
     if (document.activeElement === homeButton) turnButton.focus({ preventScroll: true });
   });
-  turnButton.addEventListener('click', () => {
+  const quarterTurn = direction => {
     if (introAnim) return;
-    rest.yaw += Math.PI / 2;
+    rest.yaw += direction * Math.PI / 2;
     // A full turn is the rear view again: keep the numbers small without moving the camera.
-    if (rest.yaw >= 2 * Math.PI - 1e-6) { rest.yaw -= 2 * Math.PI; turn.yaw -= 2 * Math.PI; turn.targetYaw -= 2 * Math.PI; }
+    if (Math.abs(rest.yaw) >= 2 * Math.PI - 1e-6) { const full = direction * 2 * Math.PI; rest.yaw -= full; turn.yaw -= full; turn.targetYaw -= full; }
     extras?.hint(); goTo();
-  });
+  };
+  turnButton.addEventListener('click', () => quarterTurn(1));
+  rightButton.addEventListener('click', () => quarterTurn(-1));
   tiltButton.addEventListener('click', () => { if (introAnim) return; rest.pitch = rest.pitch ? 0 : TILT; extras?.hint(); goTo(); });
-
-  // ---------------------------------------------------------------- childhood bedroom
-  const roomLabel = roomButton.textContent;
-  let roomLoading = false;
-  roomButton.addEventListener('click', async () => {
-    if (roomLoading) return;
-    roomLoading = true;
-    roomButton.textContent = 'Loading my bedroom…';
-    try {
-      const { openRoom } = await import('./room.js?v=bedroom-1');
-      await openRoom(DESKTOP);
-      roomButton.textContent = roomLabel;
-    } catch (err) {
-      console.warn('Bedroom unavailable.', err);
-      roomButton.textContent = 'Couldn’t load my bedroom. Try again';
-    }
-    roomLoading = false;
-  });
 
   // ---------------------------------------------------------------- drag to turn the camera
   // Dragging the body (not the screen or buttons) turns the camera; on release it settles back
@@ -412,7 +418,7 @@ async function start({ intro }) {
   let dragging = null;
   camera.addEventListener('pointerdown', e => {
     if (e.button !== 0 || introAnim || sdPose || !DESKTOP.matches ||
-        e.target.closest('.screen-bezel, .controls, .camera-reading-view, .camera-explore, .camera-extras, .sd-see-underside, .sd-hatch-controls, .mobile-explore')) return;
+        e.target.closest('.screen-bezel, .controls, .camera-reading-view, .camera-explore, .camera-extras, .sd-rooms, .sd-see-underside, .sd-hatch-controls, .mobile-explore')) return;
     e.preventDefault();
     dragging = { x: e.clientX, y: e.clientY, yaw: turn.targetYaw, pitch: turn.targetPitch, id: e.pointerId };
     camera.setPointerCapture(e.pointerId);
@@ -458,7 +464,7 @@ async function start({ intro }) {
   // A pose chosen with the arrows is kept while tabbing, so its controls can be reached.
   const exploring = () => rest.yaw !== 0 || rest.pitch !== 0;
   document.addEventListener('keydown', e => {
-    if (sdPose || mobile.open || !DESKTOP.matches || e.target.closest?.('.room')) return;
+    if (sdPose || mobile.open || !DESKTOP.matches || e.target.closest?.('.room, .sd-rooms')) return;
     if (e.key === 'Escape') { readingPose(); return; }
     if (e.target.closest?.('.camera-explore, .camera-extras') || exploring()) return;
     if (['Tab', 'Enter', ' '].includes(e.key)) readingPose();
@@ -509,6 +515,7 @@ async function start({ intro }) {
       },
       setCard(card) {
         for (const material of shellMaterials) material.color.setHex(card?.shellColor ?? 0x3c3e43);
+        printName(card.name);
         request();
       },
       finish() {

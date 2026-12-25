@@ -1,11 +1,13 @@
 // Add future collections here. Each card gets its own photos and videos.
 // Photos use { src, alt, title } with a path under assets/photography/.
 // Optional photo fields include location, year, width, height, and fullThumbnail.
+// `room: true` adds the card to "See my rooms"; its room is in room.js under the same id.
 // Videos use { id, title, location, year, vertical } with a YouTube video ID.
 export const extraMemoryCards = [
  {
   id: 'childhood',
   name: 'Childhood',
+  room: true,
   photos: [
    {
     src: 'assets/photography/childhood-beach.jpg',
@@ -35,6 +37,7 @@ export const extraMemoryCards = [
  {
   id: 'college',
   name: 'College',
+  room: true,
   shellColor: 0x575b62,
   photos: [
    {

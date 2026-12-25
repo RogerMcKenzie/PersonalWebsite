@@ -24,7 +24,8 @@ Cloudflare Workers Builds watches `main`. After a push or merge, its existing `n
 - `site/camera3d.js`: desktop rendering, lighting and motion
 - `site/camera-screen.js`: HTML projection and hit testing
 - `site/camera-extras.js`: top and side controls
-- `site/room.js`: the childhood bedroom, opened from the turned camera
+- `site/sd-card-swap.js`, `site/sd-cards.js`: SD card collections, the card swap and opening a card’s room
+- `site/room.js`: Roger’s childhood and current rooms, seen from the middle
 - `site/style.css`, `site/camera.css`, `site/lcd.css`: layout, camera and display styles
 - `site/assets/`: portrait, photos, model and fallback image
 
@@ -85,8 +86,14 @@ Browsers keep `/assets/` files for a week or more (`site/_headers`). When replac
 
 The gallery's public name is Content across the menu, footer, mobile navigation, browser title, static fallback and physical camera wheel. The photo-only filter keeps its Photos label. Wheel label version 6 prints CONTACT / PROJECTS / CONTENT / RÉSUMÉ; regenerate it with `scripts/update-camera-labels.py`. The mobile still and entrance clip have no printed labels and do not require regeneration.
 
-## Childhood bedroom
+## Roger’s rooms
 
-Turning, tilting or zooming the desktop camera shows “See my childhood bedroom”. It opens Roger’s room in live 3D, with the ZV-E10 on the desk; dragging or the arrow keys look around, and Escape or “Back to the camera” returns to the same camera pose. `site/room.js` and the model download only on that click. Phones never see the button.
+The Childhood and College SD cards each hold a room as well as photos: Roger’s childhood bedroom and his current room. “See my rooms” under the desktop camera lists them. Picking one turns the camera over, swaps the card and lowers the camera, leaving the visitor standing in the middle of that room. Dragging or the arrow keys look around. The card button switches rooms the same way, and “Back to the camera” or Escape brings the camera back showing that card’s photos. Browser Back returns to the page before. With reduced motion the room fades in instead. Phones never see the button.
 
-The room is modelled, lit and baked by `scripts/build-room.py`, so the site draws it without lights. Regenerate it with `/Applications/Blender.app/Contents/MacOS/Blender --background --python scripts/build-room.py`, then change the model’s `?v=` in `site/room.js`. Add `-- OUTPUT_DIR` to render preview pictures instead. `npm run test:room` checks the file’s size, triangles, furniture and unlit materials.
+`site/sd-card-swap.js` runs the sequence and `site/room.js` draws the room behind the camera. `room.js` downloads when the card list opens and a model only when its card is picked. To add a room, set `room: true` on its card in `site/sd-cards.js` and add an entry under the same id in `room.js`.
+
+Both rooms are modelled, lit and baked in Blender, so the site draws them without lights; `room.js` draws the closet mirror’s reflection live. Regenerate them with `/Applications/Blender.app/Contents/MacOS/Blender --background --python` followed by `scripts/build-room.py` (childhood) or `scripts/build-current-room.py` (college), then change that model’s `?v=` in `site/room.js`. Add `-- OUTPUT_DIR` to render the view toward each wall instead. Surfaces that cannot be seen from where the visitor stands are left out, so `STAND` in the script and `stand` in `room.js` must change together. `npm run test:room` checks that, along with each file’s size, triangles, furniture and unlit materials.
+
+The backpacks and their plush keychains are Roger’s own photos in `scripts/backpacks/`, evenly lit and laid over shapes traced from them. Their outlines in the script are pixels of the original 1500 × 2000 photos. The shoes and boots take their heels and sides from `scripts/shoes/rack.jpg` the same way; the clogs are modelled.
+
+The posters in the current room come from Roger’s own video of his wall, with the lettering reset because the footage was soft, in `scripts/posters/`. A straight photo of each at the same 2:3 shape can replace them. The artwork is by Michael Kreiser (michaelkreiserart.com).
