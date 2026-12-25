@@ -370,6 +370,7 @@ async function start({ intro }) {
   // Arrows beside the body: left and right turn it a quarter turn either way,
   // the top one tilts it to show the top plate. The chosen pose holds until changed.
   const rest = { yaw: 0, pitch: 0 };
+  const previousViews = [];
   const TILT = -1.05;
   const arrowIcon = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
   const explore = document.createElement('div');
@@ -380,6 +381,11 @@ async function start({ intro }) {
     `<button type="button" class="camera-turn camera-turn-top" title="Tilt the camera" aria-label="Tilt to see the top" aria-pressed="false">${arrowIcon('M12 19V5M6 11l6-6 6 6')}</button>` +
     `<button type="button" class="camera-turn camera-turn-home" aria-label="Back to the screen" title="Back to the screen">${arrowIcon('M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11')}</button>`;
   const [turnButton, rightButton, tiltButton, homeButton] = explore.children;
+  const backButton = document.createElement('button');
+  backButton.type = 'button';
+  backButton.className = 'camera-back';
+  backButton.innerHTML = arrowIcon('M20 12H4m7 7-7-7 7-7') + 'Back';
+  explore.append(backButton);
   const goTo = () => {
     turn.targetYaw = rest.yaw;
     turn.targetPitch = rest.pitch;
@@ -389,28 +395,57 @@ async function start({ intro }) {
     request();
   };
   // Top-plate and hinge-side controls (null with an older model that lacks the parts).
-  const extras = attachCameraExtras(THREE, { model, pivot, view, camera, surfaces, request, rest, goTo, reduced: REDUCED });
+  const extras = attachCameraExtras(THREE, {
+    model, pivot, view, camera, surfaces, request, rest, reduced: REDUCED,
+    // Flipping the screen changes both the pose and the framing.
+    goTo() { previousViews.length = 0; goTo(); }
+  });
 
   // Back to the rear screen view, the short way round, undoing zoom, doors and the flipped screen.
-  homeButton.addEventListener('click', () => {
+  function returnToScreen() {
+    previousViews.length = 0;
     if (introAnim) return;
     turn.yaw = (((turn.yaw % (2 * Math.PI)) + 3 * Math.PI) % (2 * Math.PI)) - Math.PI;
     rest.yaw = rest.pitch = 0;
     extras?.home();
     goTo();
     // The button hides once home; keep keyboard focus on a control that stays.
-    if (document.activeElement === homeButton) turnButton.focus({ preventScroll: true });
-  });
+    if ([homeButton, backButton].includes(document.activeElement)) turnButton.focus({ preventScroll: true });
+  }
+  homeButton.addEventListener('click', returnToScreen);
+
+  function goBack() {
+    const previous = previousViews.pop();
+    if (!previous) return returnToScreen();
+    // A full turn wraps yaw to zero, even with the top plate still tilted.
+    const full = 2 * Math.PI;
+    turn.yaw += Math.round((previous.yaw - rest.yaw) / full) * full;
+    Object.assign(rest, previous);
+    goTo();
+  }
+  backButton.addEventListener('click', goBack);
+
+  // Only deliberate turns and tilts count. A drag springs back to the same view.
+  function changeView(yaw, pitch) {
+    if (!yaw && !pitch) previousViews.length = 0;
+    else if (rest.yaw || rest.pitch) previousViews.push({ ...rest });
+    rest.yaw = yaw;
+    rest.pitch = pitch;
+    extras?.hint();
+    goTo();
+  }
   const quarterTurn = direction => {
     if (introAnim) return;
-    rest.yaw += direction * Math.PI / 2;
-    // A full turn is the rear view again: keep the numbers small without moving the camera.
-    if (Math.abs(rest.yaw) >= 2 * Math.PI - 1e-6) { const full = direction * 2 * Math.PI; rest.yaw -= full; turn.yaw -= full; turn.targetYaw -= full; }
-    extras?.hint(); goTo();
+    let yaw = rest.yaw + direction * Math.PI / 2;
+    if (Math.abs(yaw) >= 2 * Math.PI - 1e-6) {
+      turn.yaw -= direction * 2 * Math.PI;
+      yaw = 0;
+    }
+    changeView(yaw, rest.pitch);
   };
   turnButton.addEventListener('click', () => quarterTurn(1));
   rightButton.addEventListener('click', () => quarterTurn(-1));
-  tiltButton.addEventListener('click', () => { if (introAnim) return; rest.pitch = rest.pitch ? 0 : TILT; extras?.hint(); goTo(); });
+  tiltButton.addEventListener('click', () => { if (!introAnim) changeView(rest.yaw, rest.pitch ? 0 : TILT); });
 
   // ---------------------------------------------------------------- drag to turn the camera
   // Dragging the body (not the screen or buttons) turns the camera; on release it settles back
@@ -447,6 +482,7 @@ async function start({ intro }) {
 
   // Keyboard navigation always gets a stable reading pose before the browser chooses focus.
   function readingPose() {
+    previousViews.length = 0;
     introAnim = null; dragging = null;
     turn.yaw = turn.pitch = turn.targetYaw = turn.targetPitch = rest.yaw = rest.pitch = 0;
     tiltButton.setAttribute('aria-pressed', 'false');
@@ -465,7 +501,11 @@ async function start({ intro }) {
   const exploring = () => rest.yaw !== 0 || rest.pitch !== 0;
   document.addEventListener('keydown', e => {
     if (sdPose || mobile.open || !DESKTOP.matches || e.target.closest?.('.room, .sd-rooms')) return;
-    if (e.key === 'Escape') { readingPose(); return; }
+    if (e.key === 'Escape' && (exploring() || extras?.away())) {
+      e.preventDefault();
+      goBack();
+      return;
+    }
     if (e.target.closest?.('.camera-explore, .camera-extras') || exploring()) return;
     if (['Tab', 'Enter', ' '].includes(e.key)) readingPose();
   }, true);

@@ -303,8 +303,22 @@
 @media(min-width:1001px) {
  /* Only while zoomed with the W/T levers (progressive disclosure). */
  /* Back to the screen: only once the visitor has turned, tilted, zoomed, flipped or opened something. */
+ .camera-v2 .camera-back {
+   position:absolute; left:calc(3.5% - 15px); top:calc(5% - 22px);
+   display:none; align-items:center; gap:6px; min-height:44px; padding:4px;
+   font:inherit; font-weight:550; color:var(--ink); border:0; background:none;
+   cursor:pointer; touch-action:manipulation;
+ }
+ .camera-v2 .camera-exploring .camera-back { display:inline-flex; pointer-events:auto; }
+ .camera-v2 .camera-back svg { width:21px; height:21px; stroke-width:var(--stroke); }
+ .camera-v2 .camera-back:hover { text-decoration:underline; text-underline-offset:4px; }
+ .camera-v2 .camera-back:focus-visible { outline:2px solid var(--red); outline-offset:3px; }
  .camera-v2 .camera-turn-home { left:3.5%; top:calc(52% + 64px); opacity:0; pointer-events:none; visibility:hidden; transition:opacity .16s ease-out, visibility 0s .16s; }
  .camera-v2 .camera-exploring .camera-turn-home { opacity:.85; pointer-events:auto; visibility:visible; transition:opacity .2s ease-out; }
  .camera-v2 .camera-exploring .camera-turn-home:hover { opacity:1; }
 }
 @keyframes camera-hint { 0%,40% { box-shadow:inset 0 0 0 2px #ffffffa0; } 100% { box-shadow:inset 0 0 0 2px #ffffff00; } }
+
+@media (prefers-reduced-motion:no-preference) {
+ .camera-v2 .camera-back:active { transform:scale(.97); }
+}
