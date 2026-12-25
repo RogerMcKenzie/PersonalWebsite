@@ -28,7 +28,7 @@ assert.match(viewHTML('photos',{...base,photoMode:'play'}),/Back to content/);
 for(const mobile of [false,true]){
  const html=viewHTML('projects',{...base,mobile,projectMenu:true});
  assert.doesNotMatch(html,/data-view="content\/videos"|>Content<|Watch videos/);
- assert.deepEqual(lists.projects.items.map(item=>item.name),['Studio Stack','Nerve','Synapse','Home Server','RolesAhead','Shorts Studio','Jenna’s Recipes']);
+ assert.deepEqual(lists.projects.items.map(item=>item.name),['Studio Stack','NerveUI','Copy Cabinet','Home Server','RolesAhead','Shorts Studio','Jenna’s Recipes']);
  assert.equal((html.match(/<button data-pick=/g)||[]).length,lists.projects.items.length);
 }
 const mobileProjects=index=>viewHTML('projects',{...base,mobile:true,listIndex:{projects:index}});

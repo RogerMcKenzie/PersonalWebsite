@@ -63,23 +63,23 @@ const lists={
   },
   {
     "id": "nerve",
-    "name": "Nerve",
-    "img": "assets/projects/nerve-m.webp",
-    "alt": "Nerve UI Kit homepage and component categories",
+    "name": "NerveUI",
+    "img": "assets/projects/nerve-ui-m.webp",
+    "alt": "NerveUI component library and design tokens",
     "text": "I built a React library where you can try components and copy the code.",
     "url": "https://rogermckenzie.github.io/Nerve/",
-    "screenshot": "assets/projects/nerve-d.webp",
+    "screenshot": "assets/projects/nerve-ui-d.webp",
     "cta": "Open UI Kit"
   },
   {
     "id": "synapse",
-    "name": "Synapse",
-    "img": "assets/projects/synapse-m.webp",
-    "alt": "Synapse prompt library by department",
+    "name": "Copy Cabinet",
+    "img": "assets/projects/copy-cabinet-m.webp",
+    "alt": "Copy Cabinet prompt library by department",
     "text": "I built a prompt library that teams can search, fill in and reuse.",
-    "url": "https://rogermckenzie.github.io/Synapse/",
-    "screenshot": "assets/projects/synapse-d.webp",
-    "cta": "Browse prompts"
+    "url": "https://rogermckenzie.github.io/CopyCabinet/",
+    "screenshot": "assets/projects/copy-cabinet-d.webp",
+    "cta": "Open app"
   },
   {
     "id": "home-server",
