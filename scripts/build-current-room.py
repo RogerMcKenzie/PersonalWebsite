@@ -6,13 +6,11 @@ Add "-- OUTPUT_DIR" to render preview pictures there instead.
 
 Metres, estimated from the video. x runs left to right and y toward the window, seen from the entry.
 """
-import bmesh
 import bpy
 import importlib.util
 import math
 import sys
 from mathutils import Matrix, Vector, noise
-from mathutils.geometry import delaunay_2d_cdt
 from pathlib import Path
 
 spec = importlib.util.spec_from_file_location("build_room", Path(__file__).with_name("build-room.py"))
@@ -229,21 +227,7 @@ def build_dresser():
         z = .04 + i * height
         box(g, "Drawer", (x0 + .024, x1 - .024), (front - .02, front - .002), (z, z + height - .024), black["x"], .003, 3)
         box(g, "Drawer_Lip", (x0 + .024, x1 - .024), (front - .034, front - .022), (z + height - .024, z + height - .012), black["x"])
-    # Roger's camera case, as in the video.
-    case, zip_ = material("Camera_Case", "17171A", .8), material("Case_Zip", "3A3B3F", .4)
-    box("Case", "Camera_Case", (.76, .96), (.16, .31), (top, top + .10), case, .025, 4)
-    loop("Case", "Zip", [(.86 + u, .235 + v, top + .066) for u, v in rounded(.202, .152, 7)], .0022, zip_)
-    cord("Case", "Case_Handle", [(.82, .312, top + .05), (.83, .330, top + .055), (.89, .330, top + .055), (.90, .312, top + .05)], .004, zip_)
-    # Cologne, earbuds and a small photo frame.
-    glass, silver = material("Cologne_Glass", "1A2230", .1), material("Silver", "B8BABD", .25)
-    box("Dresser_Top", "Cologne", (1.33, 1.38), (.20, .23), (top, top + .085), glass, .005)
-    box("Dresser_Top", "Cologne_Label", (1.340, 1.370), (.2300, .2304), (top + .022, top + .055), silver)
-    tube("Dresser_Top", "Cologne_Cap", (1.355, .215, top + .085), (1.355, .215, top + .115), .013, glass, 20)
-    soft_box("Dresser_Top", "Earbuds", (1.17, .34, top + .012), (.060, .045, .024), material("Earbuds_White", "EFEFED", .3), 5, 24)
-    white, picture = material("Frame_White", "EDECE8", .5), material("Frame_Picture", "31465C", .3, .5)
-    move([box("Dresser_Top", "Frame", (-.095, .095), (-.007, .007), (0, .135), white, .003),
-          box("Dresser_Top", "Picture", (-.078, .078), (.007, .0076), (.017, .118), picture)],
-         Matrix.Translation((.60, .14, top + .002)) @ Matrix.Rotation(math.radians(-8), 4, "Z") @ Matrix.Rotation(math.radians(10), 4, "X"))
+    room.build_nest_hub((.60, .14, top), 162)
 
 
 def build_hamper():
@@ -268,193 +252,50 @@ def build_hamper():
     box("Hamper", "Label", (.20, .24), (.4115, .4135), (.52, .545), material("Hamper_Label", "B9BABC", .5))
 
 
-class Photo:
-    """One of Roger's photos, lit evenly: pixels of the original to metres on the wall, seen from the front."""
-    def __init__(self, name, crop, centre, hook, scale):
-        self.mat = pictured(f"Photo_{name}", Path(__file__).with_name("backpacks") / f"{name}.jpg", .9)
-        self.crop, self.centre, self.hook, self.scale = crop, centre, hook, scale
+def build_backpacks():
+    """Bring only the two bags into the room, leaving their studio lights and camera behind."""
+    positions = {
+        "North Face Connector": Matrix.Translation((1.63, 0, 1.22)),
+        "Case Logic": Matrix.Translation((WIDTH, 1.26, 1.18)) @ Matrix.Rotation(math.pi / 2, 4, "Z"),
+    }
+    with bpy.data.libraries.load(str(Path(__file__).with_name("backpacks") / "Backpacks-Web.blend")) as (_, assets):
+        assets.collections = list(positions)
+    for collection in assets.collections:
+        bpy.context.scene.collection.children.link(collection)
+        root = next(obj for obj in collection.objects if not obj.parent)
+        root.matrix_world = positions[collection.name]
+        for obj in collection.all_objects:
+            if obj.type == "CURVE":
+                obj.data.resolution_u = 1 if obj.name == "Jaw seam" else 3
+                obj.data.bevel_resolution = 1
+                continue
+            # Reduce each small piece independently so the teeth, eyes and letters survive.
+            if obj.type == "MESH" and obj["group"] in ("Gator", "Amazon", "North_Face", "Case_Logic"):
+                limit = 64
+                if obj.name == "Stuffed body":
+                    limit = 570
+                elif obj.name.startswith(("Tooth", "Nostril", "Catchlight", "Crown button")):
+                    limit = 26
+                elif obj.name.startswith(("Embroidery", "Logic", "Case")):
+                    limit = 440
+                elif obj.name in ("Muzzle", "Pale jaw", "Football jersey", "Gator head"):
+                    limit = 140
+                count = len(obj.data.loop_triangles)
+                if count > limit:
+                    obj.modifiers.new("Room detail", "DECIMATE").ratio = limit / count
 
-    def at(self, px, py, y=0.0):                    # local x runs to the viewer's left; the hook is at z .30
-        return Vector(((self.centre - px) * self.scale, y, .30 + (self.hook - py) * self.scale))
-
-    def uv(self, p):
-        px, py = self.centre - p.x / self.scale, self.hook - (p.z - .30) / self.scale
-        x0, y0, x1, y1 = self.crop
-        return (px - x0) / (x1 - x0), 1 - (py - y0) / (y1 - y0)
-
-
-def smoothed(points):
-    for _ in range(2):                              # cut the corners off twice
-        points = [a.lerp(b, t) for a, b in zip(points, points[1:] + points[:1]) for t in (.25, .75)]
-    return points
-
-
-def depth_inside(p, outline):
-    """How far p is inside the outline; 0 outside."""
-    inside, nearest = False, 9
-    for a, b in zip(outline, outline[1:] + outline[:1]):
-        if (a.z > p.z) != (b.z > p.z) and p.x < (b.x - a.x) * (p.z - a.z) / (b.z - a.z) + a.x:
-            inside = not inside
-        along = b - a
-        nearest = min(nearest, (p - a - along * max(0, min(1, (p - a).dot(along) / max(along.length_squared, 1e-12)))).length)
-    return nearest if inside else 0
-
-
-def swell(p, layers):
-    """Rounded layers of padding on top of each other: (outline, height, radius of its edge)."""
-    return sum(height * math.sqrt(1 - (1 - min(1, depth_inside(p, outline) / radius)) ** 2) for outline, height, radius in layers)
-
-
-def relief(group, name, photo, layers, rim, step, back=.002):
-    """The photo laid over its own shape. The first layer is the silhouette, standing rim off the wall."""
-    flat = lambda p: Vector((p.x, p.z))
-    outline = layers[0][0]
-    points, edges = [flat(p) for p in outline], [(i, (i + 1) % len(outline)) for i in range(len(outline))]
-    # Points in rings down each layer's slope, and no strays on it, which would ruffle its edge.
-    on_slope = lambda p, but=None: any(0 < depth_inside(p, inner) < radius for inner, _, radius in layers[1:] if inner is not but)
-    for inner, _, radius in layers[1:]:
-        middle = sum(inner, Vector()) / len(inner)
-        for inset in (0, radius * .15, radius * .45, radius):
-            ring = [p + (middle - p).normalized() * inset for p in inner]
-            points += [flat(p) for p in ring if depth_inside(p, outline) > step * .4 and not on_slope(p, inner)]
-    xs, zs = [p.x for p in outline], [p.z for p in outline]
-    row, z = 0, min(zs)
-    while z < max(zs):
-        x = min(xs) + (row % 2) * step / 2
-        while x < max(xs):
-            spot = Vector((x, 0, z))
-            if depth_inside(spot, outline) > step * .5 and not on_slope(spot):
-                points.append(Vector((x, z)))
-            x += step
-        row, z = row + 1, z + step * .87
-    points, _, faces, *_ = delaunay_2d_cdt(points, edges, [list(range(len(outline)))], 1, 1e-5)
-    verts = [Vector((p.x, 0, p.y)) for p in points]
-    faces = [f if (verts[f[1]] - verts[f[0]]).cross(verts[f[2]] - verts[f[0]]).y > 0 else f[::-1] for f in map(list, faces)]
-    used = {(f[i], f[(i + 1) % 3]) for f in faces for i in range(3)}
-    border = [e for e in used if e[::-1] not in used]
-    middle = sum(outline, Vector()) / len(outline)
-    uvs = [photo.uv(p) for p in verts]
-    for i in {i for e in border for i in e}:        # keep the wall behind out of the picture's edge
-        uvs[i] = photo.uv(verts[i].lerp(middle, .035))
-    for p in verts:
-        p.y = rim + swell(Vector((p.x, 0, p.z)), layers)
-    walls = {}
-    for a, b in border:                             # the sides, back to the wall
-        for i in (a, b):
-            if i not in walls:
-                walls[i] = len(verts)
-                verts.append(Vector((verts[i].x, back, verts[i].z)))
-                uvs.append(uvs[i])
-        faces.append([b, a, walls[a], walls[b]])
-    mesh = bpy.data.meshes.new(name)
-    mesh.from_pydata(verts, [], faces)
-    layer = mesh.uv_layers.new(name="UVMap").data
-    for loop_ in mesh.loops:
-        layer[loop_.index].uv = uvs[loop_.vertex_index]
-    return room.add(group, name, mesh, photo.mat, smooth=True)
-
-
-def ribbon(group, name, points, width, mat, thick=.002):
-    """Flat webbing that faces the room."""
-    points = [Vector(p) for p in points]
-    verts, n = [], len(points)
-    for i, p in enumerate(points):
-        along = points[min(i + 1, n - 1)] - points[max(i - 1, 0)]
-        side = Vector((along.z, 0, -along.x)).normalized() * width / 2
-        verts += [p - side, p + side, p + side + Vector((0, thick, 0)), p - side + Vector((0, thick, 0))]
-    faces = [(k * 4 + i, k * 4 + (i + 1) % 4, k * 4 + 4 + (i + 1) % 4, k * 4 + 4 + i) for k in range(n - 1) for i in range(4)]
-    mesh = bpy.data.meshes.new(name)
-    mesh.from_pydata(verts, [], [*faces, (3, 2, 1, 0), tuple(range(4 * n - 4, 4 * n))])
-    mesh.update()
-    work = bmesh.new()
-    work.from_mesh(mesh)
-    bmesh.ops.recalc_face_normals(work, faces=work.faces)
-    work.to_mesh(mesh)
-    work.free()
-    return room.add(group, name, mesh, mat)
-
-
-def wall_hook(group):
-    """Brushed steel plate with a round peg, stuck to the wall."""
-    plate, peg = material("Hook_Plate", "8A8784", .35), material("Hook_Peg", "C9C8C6", .25)
-    return [box(group, "Hook_Plate", (-.0195, .0195), (0, .002), (.278, .321), plate, .004),
-            tube(group, "Hook_Peg", (0, .002, .30), (0, .034, .30), .0065, peg, 20)]
-
-
-def build_dark_backpack(matrix):
-    """Roger's Case Logic backpack, by the posters."""
-    g, photo = "Backpack_Dark", Photo("case-logic", (0, 0, 1500, 2000), 645, 200, .000298)
-    shape = lambda px: smoothed([photo.at(*p) for p in px])
-    body = shape([(650, 338), (580, 348), (500, 375), (420, 413), (367, 440), (280, 520), (213, 627), (180, 740), (167, 900), (156, 1073),
-                  (153, 1240), (136, 1253), (127, 1300), (129, 1413), (160, 1553), (213, 1700), (253, 1767), (320, 1847), (407, 1887), (573, 1907),
-                  (767, 1913), (907, 1880), (1027, 1840), (1107, 1783), (1147, 1713), (1213, 1593), (1253, 1480), (1256, 1240), (1237, 1227),
-                  (1229, 1127), (1220, 1007), (1200, 913), (1147, 767), (1100, 607), (1053, 513), (1000, 447), (880, 380), (800, 355), (707, 337)])
-    front = shape([(249, 727), (253, 673), (293, 600), (360, 547), (480, 524), (640, 520), (800, 533), (933, 547), (1013, 580), (1080, 660),
-                   (1089, 767), (1093, 953), (1089, 1220), (1100, 1593), (1100, 1787), (1040, 1827), (880, 1873), (587, 1887), (387, 1873),
-                   (280, 1813), (260, 1740), (269, 1593), (253, 1247), (247, 900)])
-    foot = shape([(262, 1600), (520, 1622), (760, 1600), (1100, 1592), (1100, 1787), (1040, 1827), (880, 1873), (587, 1887), (387, 1873), (280, 1813)])
-    web = material("Backpack_Dark_Web", "17181A", .85)
-    parts = [relief(g, "Body", photo, [(body, .070, .055), (front, .050, .022), (foot, .012, .03)], .035, .0095), *wall_hook(g)]
-    parts.append(ribbon(g, "Handle", [photo.at(x, y, d) for x, y, d in ((570, 365, .060), (598, 275, .040), (620, 210, .027), (641, 184, .024),
-                                                                      (664, 205, .027), (704, 275, .040), (768, 365, .060))], .015, web))
-    for x, top in ((486, 1880), (1000, 1835)):
-        parts.append(ribbon(g, "Strap", [photo.at(x, top, .050), photo.at(x + 4, 1960, .026), photo.at(x, 2080, .012), photo.at(x + 6, 2200, .008)], .016, web))
-    move(parts, matrix)
-
-
-def build_grey_backpack(matrix):
-    """Roger's North Face backpack, with the gator and the orange monster hanging from its zips."""
-    g, photo = "Backpack_Grey", Photo("north-face", (0, 0, 1500, 2000), 685, 325, .000305)
-    shape = lambda px, of=photo: smoothed([of.at(*p) for p in px])
-    body = shape([(553, 420), (673, 411), (727, 392), (793, 400), (873, 440), (1007, 509), (1073, 587), (1113, 667), (1147, 853), (1151, 947),
-                  (1143, 1133), (1153, 1287), (1177, 1287), (1236, 1387), (1220, 1420), (1180, 1447), (1153, 1547), (1133, 1613), (1100, 1680),
-                  (1093, 1747), (1047, 1787), (953, 1867), (873, 1920), (787, 1975), (690, 1992), (580, 1975), (487, 1920), (407, 1813), (340, 1707),
-                  (287, 1587), (247, 1480), (207, 1400), (191, 1333), (240, 1287), (240, 1133), (244, 947), (257, 787), (293, 627), (320, 573),
-                  (393, 493), (487, 440)])
-    middle = shape([(380, 640), (420, 520), (513, 453), (593, 440), (720, 455), (873, 487), (980, 600), (1033, 760), (1073, 947), (1073, 1100),
-                    (1040, 1250), (1030, 1600), (980, 1775), (767, 1868), (553, 1830), (440, 1540), (380, 1250), (347, 1000), (350, 800)])
-    front = shape([(353, 853), (407, 800), (487, 771), (580, 767), (807, 767), (900, 787), (980, 840), (1027, 920), (1040, 1053), (1027, 1213),
-                   (1020, 1400), (1013, 1600), (980, 1773), (873, 1833), (767, 1867), (647, 1860), (553, 1827), (487, 1773), (440, 1533),
-                   (400, 1307), (380, 1120), (347, 1000)])
-    layers = [(body, .062, .055), (middle, .035, .03), (front, .040, .04)]
-    cloth = material("Backpack_Grey_Web", "7C7C80", .9)
-    parts = [relief(g, "Body", photo, layers, .035, .0095), *wall_hook(g)]
-    for name, px in (("Pad_Left", [(250, 1375), (180, 1420), (100, 1500), (50, 1585), (58, 1628), (105, 1632), (190, 1580), (270, 1520)]),
-                     ("Pad_Right", [(1165, 1430), (1225, 1440), (1270, 1530), (1293, 1600), (1283, 1620), (1240, 1605), (1160, 1555), (1120, 1520)])):
-        parts.append(relief(g, name, photo, [(shape(px), .018, .015)], .012, .016))
-    parts.append(cord(g, "Handle", [photo.at(x, y, d) for x, y, d in ((505, 450, .060), (565, 372, .045), (628, 300, .036), (685, 252, .032),
-                                                                    (742, 300, .036), (800, 372, .045), (868, 450, .060))], .0088, cloth))
-    for loop_px in (((245, 1560), (258, 1680), (232, 1770), (180, 1797), (135, 1760), (118, 1690), (150, 1590)),
-                    ((1110, 1660), (1128, 1730), (1168, 1772), (1200, 1768), (1212, 1700), (1190, 1590))):
-        parts.append(ribbon(g, "Strap", [photo.at(x, y, .016) for x, y in loop_px], .007, cloth))
-    for tail in (((165, 1590), (172, 1700), (160, 1830), (152, 1960)), ((1180, 1580), (1200, 1700), (1200, 1820), (1222, 1955))):
-        parts.append(ribbon(g, "Strap", [photo.at(x, y, .008) for x, y in tail], .013, cloth))
-    black = material("Buckle_Black", "161719", .5)
-    parts.append(ribbon(g, "Strap", [photo.at(955, 1850, .040), photo.at(950, 1905, .020)], .010, cloth))
-    parts += [box(g, "Buckle", sorted(photo.at(x, 0).x for x in span), (.010, .020), sorted(photo.at(0, y).z for y in (1905, 1945)), black, .003)
-              for span in ((905, 968), (971, 1030))]
-
-    # Each plush hangs from its highest point, resting on the bag's fullest part behind it.
-    gator = Photo("gator", (440, 140, 800, 750), 645 + (685 - 650) / .598, 153 - (592 - 325) / .598, .000305 * .598)
-    monster = Photo("monster", (660, 1030, 950, 1370), 685, 325, .000305)
-    toys = (("Gator", gator, .012, [(590, 200), (600, 172), (625, 156), (655, 154), (682, 165), (700, 190), (710, 212), (727, 226), (732, 250), (731, 300),
-                                    (722, 345), (712, 395), (722, 418), (755, 413), (770, 425), (771, 470), (762, 490), (745, 500), (753, 528), (748, 550),
-                                    (737, 562), (736, 620), (728, 662), (716, 700), (700, 733), (672, 733), (655, 712), (632, 708), (612, 718), (598, 731),
-                                    (572, 734), (553, 725), (549, 705), (556, 675), (551, 640), (547, 590), (536, 578), (538, 535), (522, 530), (506, 545),
-                                    (485, 554), (468, 548), (462, 525), (468, 500), (480, 480), (495, 466), (500, 456), (530, 446), (555, 435), (558, 405),
-                                    (548, 380), (535, 350), (518, 305), (510, 275), (512, 245), (527, 226), (552, 214), (585, 211)]),
-            ("Monster", monster, .020, [(783, 1052), (745, 1065), (722, 1082), (707, 1112), (697, 1150), (690, 1190), (681, 1230), (690, 1265), (702, 1300),
-                                        (715, 1322), (736, 1335), (758, 1332), (778, 1318), (793, 1316), (806, 1332), (830, 1347), (855, 1349), (876, 1336),
-                                        (884, 1310), (886, 1275), (893, 1252), (913, 1242), (927, 1222), (927, 1197), (912, 1182), (893, 1180), (891, 1140),
-                                        (886, 1100), (873, 1076), (850, 1062), (812, 1054)]))
-    for name, picture, radius, px in toys:
-        outline = shape(px, picture)
-        rest = .035 + max(swell(p.lerp(sum(outline, Vector()) / len(outline), .5), layers) for p in outline) - .004
-        toy = relief("Keychain", name, picture, [(outline, .026, radius)], .010, .0065)
-        parts.append(toy)
-        toy.data.transform(Matrix.Translation((0, rest, 0)))
-    parts.append(cord("Keychain", "Cord", [photo.at(776, 1022, rest - .004), photo.at(780, 1056, rest + .014)], .0012, material("Cord_White", "E4E3DE", .7)))
-    move(parts, matrix)
+    # Freeze the whole hierarchy in room coordinates, including the curved seams and smiles.
+    graph = bpy.context.evaluated_depsgraph_get()
+    for collection in assets.collections:
+        for obj in list(collection.all_objects):
+            if obj.type not in ("MESH", "CURVE"):
+                continue
+            mesh = bpy.data.meshes.new_from_object(obj.evaluated_get(graph), depsgraph=graph)
+            mesh.transform(obj.matrix_world)
+            part = bpy.data.objects.new(obj.name, mesh)
+            part["group"] = obj["group"]
+            bpy.context.scene.collection.objects.link(part)
+        bpy.context.scene.collection.children.unlink(collection)
 
 
 def build_posters():
@@ -935,8 +776,7 @@ def build():
     build_closet()
     build_dresser()
     build_hamper()
-    build_grey_backpack(Matrix.Translation((1.63, 0, 1.22)))
-    build_dark_backpack(Matrix.Translation((WIDTH, 1.26, 1.18)) @ Matrix.Rotation(math.pi / 2, 4, "Z"))
+    build_backpacks()
     build_posters()
     build_rack()
     build_shoes()
@@ -952,11 +792,14 @@ def build():
 # How build-room.py should export this room; room.js stands the visitor in the same place.
 room.STAND = (1.45, 1.75, 1.5)
 room.ROOM = ("Shell", "Window", "Closet")
-room.TRIANGLES = {"Bed": 9000, "Shoes": 12000, "Chair": 6500, "Backpack_Grey": 5200, "Backpack_Dark": 4200,
-                  "Laptop": 2600, "Fan": 2200, "Purifier": 1400, "Keychain": 2200}
-room.DETAIL = {"Floor_Planks": 1.5, "Wall_Warm_White": .5, "Ceiling": .35, "White_Paint": .7,
+room.TRIANGLES = {"Bed": 9000, "Shoes": 12000, "Chair": 6500, "Backpack_Grey": 3450, "Backpack_Dark": 2650,
+                  "Laptop": 2600, "Fan": 2200, "Purifier": 1400, "Keychain": 180,
+                  "North_Face": 1020, "Case_Logic": 750}
+room.DETAIL = {"Floor_Planks": 1.5, "Wall_Warm_White": .5, "Ceiling": .35, "White_Paint": .7, "Hub_Screen": 6,
                "Poster_because-the-internet": 5, "Poster_through-the-wire": 5,
-               "Photo_case-logic": 4, "Photo_north-face": 4, "Photo_gator": 5, "Photo_monster": 5, "Shoe_Photo": 6, "Clog_Cork": 3, "Clog_Suede": 2, "Clog_Footbed": 2}
+               "Slate nylon": 2, "Charcoal twill": 2, "Ivory thread": 6, "Black felt": 6, "Antique pewter": 6,
+               "Pumpkin velour": 4, "Clover fleece": 4, "Leaf fleece": 4, "Pistachio fleece": 4, "Royal blue": 5, "Jersey": 4,
+               "Shoe_Photo": 6, "Clog_Cork": 3, "Clog_Suede": 2, "Clog_Footbed": 2}
 visitor_eyes = room.visitor_eyes
 
 

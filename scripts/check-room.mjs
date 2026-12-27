@@ -6,8 +6,9 @@ import { extraMemoryCards } from '../site/sd-cards.js';
 
 const furniture = {
   childhood: ['Bed', 'Bookshelf', 'Chair', 'Desk', 'Dresser', 'Laptop', 'Monitor', 'Nest_Hub', 'Shell', 'TV', 'Window'],
-  college: ['Backpack_Dark', 'Backpack_Grey', 'Bed', 'Chair', 'Closet', 'Desk', 'Dresser', 'Fridge', 'Hamper', 'Lamp', 'Laptop',
-    'Mirror', 'Posters', 'Purifier', 'Rack', 'Shell', 'Shoes', 'Window'],
+  college: ['Amazon', 'Backpack_Dark', 'Backpack_Grey', 'Bed', 'Case_Logic', 'Chair', 'Closet', 'Desk', 'Dresser', 'Fridge',
+    'Gator', 'Hamper', 'Keychain', 'Lamp', 'Laptop', 'Mirror', 'Nest_Hub', 'North_Face', 'Posters', 'Purifier', 'Rack',
+    'Shell', 'Shoes', 'Window'],
 };
 const scripts = { childhood: 'build-room.py', college: 'build-current-room.py' };
 assert.deepEqual(extraMemoryCards.filter(card => card.room).map(card => card.id), Object.keys(ROOMS), 'each room has its SD card');
@@ -19,9 +20,16 @@ for (const [room, { url, stand }] of Object.entries(ROOMS)) {
     .reduce((sum, p) => sum + asset.accessors[p.indices].count / 3, 0);
   assert.ok(bytes.length <= 3e6, `${room} stays under 3 MB (${bytes.length})`);
   assert.ok(triangles <= 60000, `${room} triangle budget (${triangles})`);
-  const names = asset.nodes.map(n => n.name);
-  for (const name of furniture[room]) assert.ok(names.includes(name), `${room} has its ${name}`);
-  assert.ok(!names.includes('ZV-E10'), `${room} leaves the camera in the visitor's hands`);
+  const bounds = new Map(asset.nodes.map(({ name, mesh }) =>
+    [name, asset.accessors[asset.meshes[mesh].primitives[0].attributes.POSITION]]));
+  for (const name of furniture[room]) assert.ok(bounds.has(name), `${room} has its ${name}`);
+  if (room === 'college') {
+    const dresser = bounds.get('Dresser'), hub = bounds.get('Nest_Hub');
+    assert.ok(Math.abs(hub.min[1] - dresser.max[1]) < .001, 'Nest Hub rests on the dresser');
+    assert.ok([0, 2].every(i => hub.min[i] >= dresser.min[i] && hub.max[i] <= dresser.max[i]), 'Nest Hub fits on the dresser');
+    assert.ok(!bounds.has('Case') && !bounds.has('Dresser_Top'), 'Old dresser props are removed');
+  }
+  assert.ok(!bounds.has('ZV-E10'), `${room} leaves the camera in the visitor's hands`);
   // room.js replaces the mirror's material with a live reflection.
   for (const material of asset.materials.filter(m => m.name !== 'Mirror')) {
     assert.ok(material.extensions?.KHR_materials_unlit, `${room}: ${material.name} is unlit`);
@@ -32,8 +40,7 @@ for (const [room, { url, stand }] of Object.entries(ROOMS)) {
   const source = fs.readFileSync(new URL(scripts[room], import.meta.url), 'utf8');
   const [x, y, z] = source.match(/STAND = \(([^)]+)\)/)[1].split(',').map(Number);
   assert.deepEqual(stand, [x, z, -y], `${room} was built for where the visitor stands`);
-  for (const { name, mesh } of asset.nodes) {
-    const { min, max } = asset.accessors[asset.meshes[mesh].primitives[0].attributes.POSITION];
+  for (const [name, { min, max }] of bounds) {
     const inside = [0, 2].every(i => stand[i] > min[i] && stand[i] < max[i]);
     if (name === 'Shell') assert.ok(inside, `${room}: the visitor stands indoors`);
     else if (inside) assert.ok(max[1] < stand[1] - .4 || min[1] > stand[1] + .4, `${room}: the visitor stands clear of the ${name}`);

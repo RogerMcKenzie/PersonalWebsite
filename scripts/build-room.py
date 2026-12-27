@@ -441,8 +441,8 @@ def turned(group, name, centre, profile, mat, steps=40):
     return add(group, name, mesh, mat, smooth=True)
 
 
-def build_nest_hub():
-    """A Google Nest Hub (2nd gen) in the desk's back corner, turned to the chair: 177 x 120 x 70 mm, showing one of Roger's sunsets."""
+def build_nest_hub(position, angle):
+    """A Google Nest Hub (2nd gen) measuring 177 x 120 x 70 mm, showing one of Roger's sunsets."""
     fabric, white = textured("Hub_Fabric", "A3A5A8", "C2C4C7", (1100, 1100, 1100), .95, detail=1), material("Hub_White", "EDEDEC", .45)
     cord, glass = material("Hub_Cord", "E6E7E8", .5), pictured("Hub_Screen", ROOT / "site/assets/photography/sunset-cathedral.jpg", .3)
     g, before = "Nest_Hub", set(bpy.data.objects)
@@ -468,8 +468,7 @@ def build_nest_hub():
     for obj in (slab, face):
         obj.matrix_world = lean
     tube(g, "Cord", (0, .042, .010), (.02, .080, .003), .0019, cord, 8)
-    x, y = DESK_X[1] - .104, DEPTH - .110
-    place = Matrix.Translation((x, y, DESK_TOP)) @ Matrix.Rotation(math.radians(-24), 4, "Z")
+    place = Matrix.Translation(position) @ Matrix.Rotation(math.radians(angle), 4, "Z")
     for obj in set(bpy.data.objects) - before:
         obj.matrix_world = place @ obj.matrix_world
 
@@ -590,7 +589,7 @@ def build():
     build_bookshelf()
     build_bed()
     build_monitor()
-    build_nest_hub()
+    build_nest_hub((DESK_X[1] - .104, DEPTH - .110, DESK_TOP), -24)
     build_chair()
     build_dresser()
     build_tv()
