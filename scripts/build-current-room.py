@@ -252,19 +252,16 @@ def build_hamper():
     box("Hamper", "Label", (.20, .24), (.4115, .4135), (.52, .545), material("Hamper_Label", "B9BABC", .5))
 
 
-def build_backpacks():
-    """Bring only the two bags into the room, leaving their studio lights and camera behind."""
-    positions = {
-        "North Face Connector": Matrix.Translation((1.63, 0, 1.22)),
-        "Case Logic": Matrix.Translation((WIDTH, 1.26, 1.18)) @ Matrix.Rotation(math.pi / 2, 4, "Z"),
-    }
-    with bpy.data.libraries.load(str(Path(__file__).with_name("backpacks") / "Backpacks-Web.blend")) as (_, assets):
+def import_models(filename, positions, *, reset_roots=False):
+    """Append only the requested collections, leaving the studio cameras and lights behind."""
+    with bpy.data.libraries.load(str(Path(__file__).parent / filename)) as (_, assets):
         assets.collections = list(positions)
     for collection in assets.collections:
         bpy.context.scene.collection.children.link(collection)
-        root = next(obj for obj in collection.objects if not obj.parent)
-        root.matrix_world = positions[collection.name]
         for obj in collection.all_objects:
+            # Bag roots are offset for their side-by-side studio render.
+            if reset_roots and obj.type == "EMPTY" and not obj.parent:
+                obj.location.zero()
             if obj.type == "CURVE":
                 obj.data.resolution_u = 1 if obj.name == "Jaw seam" else 3
                 obj.data.bevel_resolution = 1
@@ -287,11 +284,12 @@ def build_backpacks():
     # Freeze the whole hierarchy in room coordinates, including the curved seams and smiles.
     graph = bpy.context.evaluated_depsgraph_get()
     for collection in assets.collections:
-        for obj in list(collection.all_objects):
+        transform = positions[collection.name]
+        for obj in collection.all_objects:
             if obj.type not in ("MESH", "CURVE"):
                 continue
             mesh = bpy.data.meshes.new_from_object(obj.evaluated_get(graph), depsgraph=graph)
-            mesh.transform(obj.matrix_world)
+            mesh.transform(transform @ obj.matrix_world)
             part = bpy.data.objects.new(obj.name, mesh)
             part["group"] = obj["group"]
             bpy.context.scene.collection.objects.link(part)
@@ -308,222 +306,10 @@ def build_posters():
             corner.uv = at
 
 
-class Rack_Photo:
-    """Roger's photo of the rack. Each shoe takes its heel and side from pixels of the original, 40 across and 480 down from its corner."""
-    @staticmethod
-    def uv(px):
-        return (px[0] - 40) / 1420, 1 - (px[1] - 480) / 1000
-
-
-def between(table, at):
-    """Straight-line lookup in (position, value) pairs; values are numbers or tuples."""
-    for (a, low), (b, high) in zip(table, table[1:]):
-        if at <= b:
-            t = max(0, (at - a) / (b - a))
-            return tuple(l + (h - l) * t for l, h in zip(low, high)) if isinstance(low, tuple) else low + (high - low) * t
-    return table[-1][1]
-
-
-def half_outline(points, count):
-    """Evenly spaced points along one side of a sole, heel to toe, with how far along each is."""
-    path = [Vector(p) for p in points]
-    for _ in range(2):
-        path = [path[0]] + [a.lerp(b, t) for a, b in zip(path, path[1:]) for t in (.25, .75)] + [path[-1]]
-    far = [0]
-    for a, b in zip(path, path[1:]):
-        far.append(far[-1] + (b - a).length)
-    along = [far[-1] * (i / count) ** 1.25 for i in range(count + 1)]      # finer round the heel, which faces the room
-    return [(a, *between([(f, tuple(p)) for f, p in zip(far, path)], a)) for a in along]
-
-
-def face_out(mesh, faces):
-    """Turn a mesh right side out, judged by its first few faces: the export drops whatever faces away."""
-    middle = sum((v.co for v in mesh.vertices), Vector()) / len(mesh.vertices)
-    if sum((f.center - middle).dot(f.normal) * f.area for f in mesh.polygons[:faces]) < 0:
-        mesh.flip_normals()
-
-
-def place_shoe(cy, z, turn, front=2.738):
-    """Heel to the room, toe to the wall. Local x runs heel to toe and y to the viewer's right."""
-    return (Matrix.Translation((front, cy, z)) @ Matrix.Rotation(math.radians(turn), 4, "Z")
-            @ Matrix(((1, 0, 0, 0), (0, -1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1))))
-
-
-def build_shoe(matrix, outline, height, opening, rows, heel, side, skin, lining, collar, count=20):
-    """One hollow shoe. `rows` go up from the ground: (height or share of the upper, width, photo row).
-    `heel` and `side` hold photo pixels for those rows, by distance from the middle of the heel."""
-    half = half_outline(outline, count)
-    ring = [(-a, x, -y) for a, x, y in reversed(half[1:-1])] + half      # left toe, round the heel, to the right toe
-    sole = next(z for z, _, r in rows if r == 1)
-    verts, levels = [], []
-    def add(level):
-        levels.append(len(verts))
-        verts.extend(level)
-    for tall, wide, _ in rows:
-        level = []
-        for a, x, y in ring:
-            top = between(height, x)
-            up = max(0, tall - 1) if tall >= 1 else 0
-            z = tall if tall < 1 else sole + (top - sole) * up
-            shut = 1 - (1 - between(opening, x)) * up ** 2.2          # leans in to the foot, or closes over the toes
-            level.append(Vector((x + .010 * up * max(0, 1 - x / .05) - max(0, x - .20) * .75 * up ** 2, y * wide * shut, z)))
-        add(level)
-    rim = verts[levels[-1]:]
-    for lift, inward in ((.0035, .12), (.0015, .24), (-.022, .30), (-.050, .34)):        # over the padded edge and down inside
-        add([Vector((p.x + (.09 - p.x) * inward * .35, p.y * (1 - inward), p.z + lift)) for p in rim])
-    n = len(ring)
-    mesh = bpy.data.meshes.new("Shoe")
-    faces = [(l + i, l + (i + 1) % n, m + (i + 1) % n, m + i) for l, m in zip(levels, levels[1:]) for i in range(n)]
-    bottom = levels[-1]
-    faces.append(tuple(range(bottom, bottom + n)))                       # the insole
-    mesh.from_pydata(verts, [], faces)
-    mirrored = [f.index for f in mesh.polygons]
-    layer = mesh.uv_layers.new(name="UVMap").data
-    corner = heel[-1][0]
-    for face in mesh.polygons:
-        level, i = divmod(face.index, n)
-        face.use_smooth = True
-        face.material_index = 0 if level < len(rows) - 1 else 2 if level < len(rows) + 1 else 1
-        if face.material_index:
-            continue
-        middle = (ring[i][0] + ring[(i + 1) % n][0]) / 2 if i < n - 1 else ring[0][0]
-        for loop_ in face.loop_indices:
-            v = mesh.loops[loop_].vertex_index
-            row, k = divmod(v, n)
-            a = ring[k][0]
-            columns = heel if abs(middle) < corner else side
-            a = max(-corner, min(corner, a)) if abs(middle) < corner else max(corner, abs(a))
-            r = rows[row][2]
-            pixels = between(columns, a)
-            low, high = int(r), min(int(r) + 1, len(pixels) // 2 - 1)
-            px = [pixels[low * 2 + c] + (pixels[high * 2 + c] - pixels[low * 2 + c]) * (r - low) for c in (0, 1)]
-            layer[loop_].uv = Rack_Photo.uv(px)
-    obj = room.add("Shoes", "Shoe", mesh, skin)
-    mesh.materials.append(lining)
-    mesh.materials.append(collar)
-    mesh.transform(matrix)
-    face_out(mesh, 4 * n)
-    return obj
-
-
-SNEAKER = [(0, 0), (.002, .020), (.012, .034), (.040, .0385), (.085, .037), (.135, .037), (.185, .044), (.230, .047), (.265, .038), (.288, .020), (.294, 0)]
-BOOT = [(0, 0), (.002, .022), (.012, .036), (.040, .042), (.090, .041), (.140, .042), (.190, .049), (.235, .050), (.268, .041), (.290, .021), (.296, 0)]
-CLOG = [(0, 0), (.002, .018), (.014, .031), (.045, .037), (.095, .036), (.145, .040), (.195, .050), (.235, .052), (.264, .044), (.282, .024), (.288, 0)]
-
-
-def build_shoes():
-    """What stands on the rack in Roger's photo, and his beige Birkenstocks beside the boots."""
-    skin = pictured("Shoe_Photo", Path(__file__).with_name("shoes") / "rack.jpg", .75)
-    crop = lambda points: tuple(c for x, y in points for c in (x / .9356 + 36, (y - 410) / .9356 + 490))
-    boots = lambda points: tuple(c for point in points for c in point)
-    # Ground, top of the sole, middle, upper part, collar; read off the photo's own shoes.
-    burgundy = dict(heel=[(-.036, crop([(282, 835), (277, 765), (280, 690), (281, 620), (284, 550)])), (0, crop([(352, 856), (347, 790), (346, 705), (343, 625), (338, 535)])),
-                          (.036, crop([(430, 860), (420, 780), (425, 692), (430, 622), (425, 552)]))],
-                    side=[(.036, crop([(436, 858), (424, 776), (430, 690), (436, 622), (432, 560)])), (.075, crop([(500, 828), (490, 748), (500, 675), (500, 612), (498, 560)])),
-                          (.130, crop([(546, 775), (543, 702), (552, 640), (552, 582), (532, 490)])), (.200, crop([(588, 700), (584, 655), (586, 612), (580, 560), (552, 480)]))])
-    silver = dict(heel=[(-.036, crop([(772, 828), (762, 748), (768, 685), (776, 625), (790, 560)])), (0, crop([(885, 858), (890, 778), (890, 708), (895, 642), (900, 572)])),
-                        (.036, crop([(988, 822), (996, 745), (998, 662), (992, 592), (984, 552)]))],
-                  side=[(.036, crop([(772, 828), (762, 748), (768, 685), (776, 625), (790, 560)])), (.070, crop([(753, 800), (750, 722), (758, 655), (768, 606), (792, 550)])),
-                        (.140, crop([(738, 688), (738, 650), (744, 614), (756, 570), (800, 492)]))])
-    tan = dict(heel=[(-.040, boots([(830, 1392), (832, 1347), (852, 1250), (876, 1118), (858, 1030)])), (0, boots([(935, 1440), (937, 1388), (942, 1270), (950, 1163), (975, 1088)])),
-                     (.040, boots([(1003, 1402), (1014, 1350), (1015, 1240), (1018, 1150), (1055, 1065)]))],
-               side=[(.040, boots([(830, 1392), (832, 1347), (852, 1250), (870, 1118), (858, 1030)])), (.130, boots([(821, 1345), (823, 1305), (825, 1215), (824, 1095), (850, 1022)]))])
-    sneaker = dict(outline=SNEAKER, height=[(0, .100), (.03, .097), (.07, .086), (.11, .092), (.135, .098), (.17, .080), (.21, .062), (.26, .046), (.30, .034)],
-                   opening=[(0, .72), (.02, .74), (.09, .70), (.13, .52), (.17, .18), (.20, 0)],
-                   rows=[(0, .96, 0), (.010, 1.03, .3), (.022, 1.04, .7), (.033, 1.0, 1), (1.02, .95, 1.05), (1.18, .95, 1.55), (1.38, .97, 2.1), (1.60, 1, 2.75), (1.82, 1, 3.4), (2.0, 1, 4)])
-    boot = dict(outline=BOOT, height=[(0, .146), (.04, .150), (.09, .158), (.125, .158), (.15, .118), (.19, .084), (.24, .064), (.30, .048)],
-                opening=[(0, .90), (.02, .92), (.09, .88), (.125, .66), (.16, .22), (.19, 0)],
-                rows=[(0, .99, 0), (.012, 1.03, .4), (.028, 1.03, .9), (.030, .99, 1), (1.02, .96, 1.05), (1.20, .97, 1.5), (1.42, .97, 2.1), (1.60, .98, 2.7), (1.68, .98, 3), (1.72, 1.04, 3.15), (1.88, 1.06, 3.6), (2.0, 1, 4)])
-    cream, grey, brown = material("Shoe_Lining_Cream", "B9B2A6", .9), material("Shoe_Lining_Grey", "B4B5B8", .9), material("Boot_Lining", "2A221E", .8)
-    for look, shape, lining, collar, z, places in (
-            (burgundy, sneaker, cream, material("Shoe_Collar_Cream", "D9D3C8", .9), .2665, ((1.428, 3), (1.318, 2))),
-            (silver, sneaker, grey, material("Shoe_Collar_Grey", "D3D4D7", .9), .2665, ((1.095, -2), (.968, -4))),
-            (tan, boot, brown, material("Boot_Collar", "2E2622", .6), .0665, ((1.130, 1), (1.012, -2)))):
-        for cy, turn in places:
-            build_shoe(place_shoe(cy, z, turn), **shape, **look, skin=skin, lining=lining, collar=collar)
-    lace = {"cream": material("Lace_Cream", "DDD8CC", .9), "white": material("Lace_White", "E2E2E4", .9), "tan": material("Lace_Tan", "A8702E", .9)}
-    for name, (cy, turn), z, high in (("cream", (1.428, 3), .2665, .104), ("cream", (1.318, 2), .2665, .104), ("white", (1.095, -2), .2665, .106), ("white", (.968, -4), .2665, .106)):
-        for path in ([(.135, 0, high - .004), (.115, .018, high + .012), (.090, .030, high + .006), (.105, .012, high - .002), (.135, 0, high - .004)],
-                     [(.135, 0, high - .004), (.118, -.020, high + .010), (.095, -.034, high + .002), (.112, -.012, high - .004), (.135, 0, high - .004)],
-                     [(.145, -.020, high - .010), (.145, 0, high - .002), (.145, .020, high - .010)]):
-            move([cord("Shoes", "Lace", path, .0022, lace[name])], place_shoe(cy, z, turn))
-    for cy, turn in ((1.385, 2), (1.265, -1)):
-        build_clog(place_shoe(cy, .0665, turn))
-
-
-def build_clog(matrix):
-    """A Birkenstock Boston: suede over the toes with one buckled strap, open at the heel, on a cork footbed."""
-    suede, footbed = room.textured("Clog_Suede", "B79C78", "C9B08C", (220, 220, 220), .95, detail=2), room.textured("Clog_Footbed", "C2A57C", "D0B68F", (160, 160, 160), .95, detail=2)
-    cork, tread, brass = room.textured("Clog_Cork", "8A6038", "B58A58", (420, 420, 420), .9, detail=3), material("Clog_Tread", "2F2824", .85), material("Clog_Buckle", "A8905E", .3)
-    half = half_outline(CLOG, 18)
-    ring = [(x, -y) for _, x, y in reversed(half[1:-1])] + [(x, y) for _, x, y in half]
-    n, parts = len(ring), []
-
-    def band(name, levels, mat, cap=False):
-        verts = [Vector((.13 + (x - .13) * wide, y * wide, z if not callable(z) else z(x))) for z, wide in levels for x, y in ring]
-        faces = [(l * n + i, l * n + (i + 1) % n, l * n + n + (i + 1) % n, l * n + n + i) for l in range(len(levels) - 1) for i in range(n)]
-        mesh = bpy.data.meshes.new(name)
-        mesh.from_pydata(verts, [], faces + ([tuple(range(len(verts) - n, len(verts)))] if cap else []))
-        parts.append(room.add("Shoes", name, mesh, mat, smooth=True))
-
-    band("Clog_Tread", [(0, .98), (.004, 1.0), (.011, 1.0)], tread)
-    band("Clog_Cork", [(.011, 1.0), (.022, .985), (.034, .975)], cork)
-    cup = lambda x: .036 + .010 * max(0, 1 - x / .07)               # the raised edge round the heel
-    band("Clog_Footbed", [(.034, .975), (cup, .965), (cup, .93), (lambda x: cup(x) - .006, .85), (.031, .70)], footbed, cap=True)
-
-    def arch(x, turn, out=0):
-        wide = between([(px, y) for _, px, y in half], x) * .985 + out
-        tall = between([(.10, .064), (.13, .070), (.17, .063), (.21, .049), (.25, .032), (.28, .014), (.288, .006)], x) + out
-        return Vector((x, -math.cos(turn) * wide, .030 + math.sin(turn) ** .8 * tall))
-
-    def shell(name, xs, mat, out):
-        across = 16
-        verts = [arch(x(j / across) if callable(x) else x, math.pi * j / across, o) for o in (out, out - .0025) for x in xs for j in range(across + 1)]
-        rows, wide = len(xs), across + 1
-        faces = [(r * wide + j, r * wide + j + 1, r * wide + wide + j + 1, r * wide + wide + j) for r in range(rows - 1) for j in range(across)]
-        faces += [tuple(reversed([rows * wide + v for v in f])) for f in faces]
-        faces += [(j + 1, j, rows * wide + j, rows * wide + j + 1) for j in range(across)]
-        mesh = bpy.data.meshes.new(name)
-        mesh.from_pydata(verts, [], faces)
-        parts.append(room.add("Shoes", name, mesh, mat, smooth=True))
-
-    edge = lambda t: .118 - .020 * math.sin(math.pi * t)             # the opening curves back over the instep
-    shell("Clog_Upper", [edge, .135, .155, .175, .195, .215, .235, .252, .266, .278, .286], suede, 0)
-    shell("Clog_Strap", [.128, .140, .152], suede, .0035)
-    for turn in (.95,):                                              # the pin buckle, on the outer side
-        at, up = arch(.140, turn, .006), (arch(.140, turn, .02) - arch(.140, turn)).normalized()
-        across = (arch(.140, turn + .2) - arch(.140, turn - .2)).normalized()
-        corners = [at + Vector((.011 * a, 0, 0)) + across * .010 * b + up * .001 for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
-        parts.append(loop("Shoes", "Clog_Buckle", corners, .0016, brass))
-        parts.append(tube("Shoes", "Clog_Buckle", at - across * .010 + up * .0015, at + across * .010 + up * .0015, .0012, brass, 8))
-    move(parts, matrix)
-    for obj in parts:
-        if obj.name.startswith(("Clog_Tread", "Clog_Cork", "Clog_Footbed")):
-            face_out(obj.data, n)
-        elif obj.name.startswith(("Clog_Upper", "Clog_Strap")):
-            face_out(obj.data, len(obj.data.polygons) // 3)
-
-
 def build_rack():
-    metal = material("Rack_Metal", "18181A", .45)
-    g, x, y, top = "Rack", (2.73, 3.02), (.90, 1.50), .47
-    box(g, "Top", (x[0] - .006, x[1] + .006), (y[0] - .006, y[1] + .006), (top - .018, top), room.wood("Rack_Oak", "A98A66", "C2A27B")["y"], .002)
-    for px in x:
-        box(g, "Apron", (px - .009, px + .009), y, (top - .040, top - .018), metal, .001)
-        for py in y:
-            box(g, "Leg", (px - .009, px + .009), (py - .009, py + .009), (.006, top - .018), metal, .001)
-            tube(g, "Foot", (px, py, 0), (px, py, .008), .013, metal)
-    for py in y:
-        box(g, "Apron", x, (py - .009, py + .009), (top - .040, top - .018), metal, .001)
-    for z in (.054, .254):                          # wire shelves
-        for px in x:
-            box(g, "Rail", (px - .006, px + .006), y, (z, z + .012), metal)
-        for py in y:
-            box(g, "Rail", x, (py - .006, py + .006), (z, z + .012), metal)
-        box(g, "Rail", x, (sum(y) / 2 - .003, sum(y) / 2 + .003), (z + .003, z + .009), metal)
-        for i in range(1, 9):
-            px = x[0] + i * (x[1] - x[0]) / 9
-            box(g, "Wire", (px - .0015, px + .0015), y, (z + .009, z + .012), metal)
+    rack = Matrix.Translation((2.738, 1.20, 0))
+    import_models("shoes/Shoe-Rack.blend", {"Footwear": rack, "Shoe rack": rack})
+    top = .47
     shell, vent = material("Purifier_White", "F2F2F0", .4), material("Purifier_Vent", "6E7174", .5)
     c = (2.87, 1.41)
     tube("Purifier", "Body", (*c, top + .006), (*c, top + .24), .068, shell, 48)
@@ -679,7 +465,7 @@ def build_chair():
 
 def build_fridge():
     black = room.textured("Fridge_Black", "1A1B1E", "202125", (190, 190, 190), .38, bump=.12, detail=2)
-    seam, white = material("Fridge_Seam", "060606", .8), material("Fridge_Hinge", "E4E4E2", .5)
+    seam = material("Fridge_Seam", "060606", .8)
     g, y, top = "Fridge", (CLOSET_END + .04, CLOSET_END + .52), .84
     box(g, "Body", (NOOK + .04, -.13), y, (.02, top), black, .006)
     box(g, "Seam", (-.13, -.122), (y[0] + .01, y[1] - .01), (.05, top - .01), seam)
@@ -687,24 +473,11 @@ def build_fridge():
     box(g, "Handle", (-.122, -.088), y, (top - .035, top - .002), black, .006)
     box(g, "Handle_Recess", (-.120, -.080), (y[0] + .012, y[1] - .012), (top - .046, top - .034), seam)
     box(g, "Badge", (-.0752, -.0744), (y[0] + .20, y[0] + .28), (top - .088, top - .074), material("Fridge_Badge", "9EA1A5", .3), .0003)
-    for at in (y[0] + .004, y[1] - .034):
-        box(g, "Hinge", (-.128, -.082), (at, at + .030), (top - .001, top + .006), white, .002)
     for i in range(5):
         box(g, "Kick_Vent", (-.1295, -.1285), (y[0] + .05, y[1] - .05), (.024 + i * .005, .026 + i * .005), seam)
     for x in (NOOK + .07, -.16):
         for at in (y[0] + .04, y[1] - .04):
             tube(g, "Foot", (x, at, 0), (x, at, .022), .016, seam, 16)
-    # Vitamins, lined up rather than scattered.
-    caps = {c: material(f"Cap_{c}", c, .5) for c in ("6CC04A", "E9B92E", "F1EEE6", "E58FB0", "2A2B2E")}
-    amber, clear, label = material("Pill_Amber", "5A3418", .3), material("Pill_White", "EDECE8", .4), material("Pill_Label", "D8D6CC", .6)
-    for i, (cap, body, height) in enumerate((("6CC04A", clear, .115), ("E9B92E", amber, .100), ("E58FB0", clear, .120),
-                                             ("2A2B2E", amber, .095), ("F1EEE6", clear, .105), ("2A2B2E", amber, .100))):
-        c = (NOOK + .13 + .095 * (i // 3), y[0] + .11 + .085 * (i % 3), top)
-        tube("Vitamins", "Bottle", c, (c[0], c[1], top + height * .74), .030, body, 28)
-        tube("Vitamins", "Label", (c[0], c[1], top + height * .16), (c[0], c[1], top + height * .60), .0304, label, 28)
-        tube("Vitamins", "Stripe", (c[0], c[1], top + height * .46), (c[0], c[1], top + height * .54), .0307, caps[cap], 28)
-        tube("Vitamins", "Shoulder", (c[0], c[1], top + height * .74), (c[0], c[1], top + height * .78), .024, body, 24)
-        tube("Vitamins", "Cap", (c[0], c[1], top + height * .78), (c[0], c[1], top + height), .026, caps[cap], 28)
 
 
 def build_lamp():
@@ -725,16 +498,6 @@ def build_lamp():
     for z in (foot, top):
         loop("Lamp", "Shade_Rim", [(*p, z) for p in ring], .003, material("Shade_Rim", "C9A46C", .8))
     cord("Lamp", "Pull_Chain", [(x + .05, y - .05, foot + .04), (x + .05, y - .05, foot - .10)], .0014, material("Chain", "B08A4A", .3), smooth=False)
-    # A few things on the shelves.
-    box("Lamp_Shelves", "Small_Box", (x - .07, x + .03), (y - .05, y + .05), (1.05, 1.085), material("Small_Box", "2C3138", .6), .003)
-    bowl = material("Bowl", "E6E4DE", .5)
-    tube("Lamp_Shelves", "Bowl", (x, y, .79), (x, y, .82), .060, bowl, 32)
-    loop("Lamp_Shelves", "Bowl_Rim", [(x + u, y + v, .822) for u, v in rounded(.150, .150, 2)], .006, bowl)
-    paper = material("Book_Paper", "E9E5DA", .9)
-    for i, colour in enumerate(("8E2A2E", "D8D4C8", "2F4A68")):
-        z = .46 + i * .024
-        box("Lamp_Shelves", "Book", (x - .095 + i * .008, x + .085), (y - .070, y + .065 - i * .006), (z, z + .022), material(f"Lamp_Book_{colour}", colour, .6), .001)
-        box("Lamp_Shelves", "Pages", (x - .092 + i * .008, x + .0855), (y - .0705, y + .062 - i * .006), (z + .003, z + .019), paper)
 
 
 def build_fan():
@@ -776,10 +539,12 @@ def build():
     build_closet()
     build_dresser()
     build_hamper()
-    build_backpacks()
+    import_models("backpacks/Backpacks-Web.blend", {
+        "North Face Connector": Matrix.Translation((1.63, 0, 1.22)),
+        "Case Logic": Matrix.Translation((WIDTH, 1.26, 1.18)) @ Matrix.Rotation(math.pi / 2, 4, "Z"),
+    }, reset_roots=True)
     build_posters()
     build_rack()
-    build_shoes()
     build_bed()
     build_desk()
     build_chair()
@@ -792,14 +557,17 @@ def build():
 # How build-room.py should export this room; room.js stands the visitor in the same place.
 room.STAND = (1.45, 1.75, 1.5)
 room.ROOM = ("Shell", "Window", "Closet")
-room.TRIANGLES = {"Bed": 9000, "Shoes": 12000, "Chair": 6500, "Backpack_Grey": 3450, "Backpack_Dark": 2650,
+room.TRIANGLES = {"Bed": 9000, "Chair": 6500, "Backpack_Grey": 3450, "Backpack_Dark": 2650,
                   "Laptop": 2600, "Fan": 2200, "Purifier": 1400, "Keychain": 180,
-                  "North_Face": 1020, "Case_Logic": 750}
+                  "North_Face": 1020, "Case_Logic": 750,
+                  "Shoes": 4000, "Silver_Runners": 4200, "Work_Boots": 4100, "Clogs": 2450}
 room.DETAIL = {"Floor_Planks": 1.5, "Wall_Warm_White": .5, "Ceiling": .35, "White_Paint": .7, "Hub_Screen": 6,
                "Poster_because-the-internet": 5, "Poster_through-the-wire": 5,
                "Slate nylon": 2, "Charcoal twill": 2, "Ivory thread": 6, "Black felt": 6, "Antique pewter": 6,
                "Pumpkin velour": 4, "Clover fleece": 4, "Leaf fleece": 4, "Pistachio fleece": 4, "Royal blue": 5, "Jersey": 4,
-               "Shoe_Photo": 6, "Clog_Cork": 3, "Clog_Suede": 2, "Clog_Footbed": 2}
+               "Oxblood": 3, "Heel tab": 4, "Foam": 3, "Silver foil": 3, "Pewter": 3, "Nubuck": 2,
+               "Cloud mesh": 2, "Pearl mesh": 2, "Honey leather": 2, "Padded collar": 2,
+               "Clog_Cork": 3, "Clog_Suede": 2, "Clog_Footbed": 2}
 visitor_eyes = room.visitor_eyes
 
 

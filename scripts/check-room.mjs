@@ -6,9 +6,9 @@ import { extraMemoryCards } from '../site/sd-cards.js';
 
 const furniture = {
   childhood: ['Bed', 'Bookshelf', 'Chair', 'Desk', 'Dresser', 'Laptop', 'Monitor', 'Nest_Hub', 'Shell', 'TV', 'Window'],
-  college: ['Amazon', 'Backpack_Dark', 'Backpack_Grey', 'Bed', 'Case_Logic', 'Chair', 'Closet', 'Desk', 'Dresser', 'Fridge',
+  college: ['Amazon', 'Backpack_Dark', 'Backpack_Grey', 'Bed', 'Case_Logic', 'Chair', 'Clogs', 'Closet', 'Desk', 'Dresser', 'Fridge',
     'Gator', 'Hamper', 'Keychain', 'Lamp', 'Laptop', 'Mirror', 'Nest_Hub', 'North_Face', 'Posters', 'Purifier', 'Rack',
-    'Shell', 'Shoes', 'Window'],
+    'Shell', 'Shoes', 'Silver_Runners', 'Window', 'Work_Boots'],
 };
 const scripts = { childhood: 'build-room.py', college: 'build-current-room.py' };
 assert.deepEqual(extraMemoryCards.filter(card => card.room).map(card => card.id), Object.keys(ROOMS), 'each room has its SD card');
@@ -24,6 +24,13 @@ for (const [room, { url, stand }] of Object.entries(ROOMS)) {
     [name, asset.accessors[asset.meshes[mesh].primitives[0].attributes.POSITION]]));
   for (const name of furniture[room]) assert.ok(bounds.has(name), `${room} has its ${name}`);
   if (room === 'college') {
+    assert.ok(!bounds.has('Vitamins') && !bounds.has('Lamp_Shelves'), 'Fridge and lamp shelves stay clear');
+    assert.ok(bounds.get('Fridge').max[1] <= .841, 'No raised covers on the fridge');
+    for (const [pair, shelf] of [['Shoes', .266], ['Silver_Runners', .266], ['Work_Boots', .066], ['Clogs', .066]]) {
+      const { min, max } = bounds.get(pair);
+      assert.ok(Math.abs(min[1] - shelf) < .005 && max[1] < shelf + .19, `${pair} fits its shelf`);
+      assert.ok(min[2] >= -1.50 && max[2] <= -.90 && max[2] - min[2] > .17, `${pair} spans two shoes on the rack`);
+    }
     const dresser = bounds.get('Dresser'), hub = bounds.get('Nest_Hub');
     assert.ok(Math.abs(hub.min[1] - dresser.max[1]) < .001, 'Nest Hub rests on the dresser');
     assert.ok([0, 2].every(i => hub.min[i] >= dresser.min[i] && hub.max[i] <= dresser.max[i]), 'Nest Hub fits on the dresser');
