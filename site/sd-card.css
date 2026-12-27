@@ -105,14 +105,14 @@
 
 /* Roger's rooms: cards that hold a room (sd-card-swap.js) and the room behind the camera (room.js). */
 .sd-rooms { display:none; }
-.sd-room-open,.room-back {
+.sd-room-open,.room-back,.room-motion {
  display:inline-flex; align-items:center; gap:8px; min-height:var(--target); padding:0 var(--space-4);
  border-radius:var(--corner); background:#1d1e20; color:var(--white); font-weight:550; white-space:nowrap;
  transition:background-color var(--press-duration) ease-out,transform var(--press-duration) ease-out;
 }
-.sd-room-open:hover,.room-back:hover { background:#000; }
-.sd-room-open:active,.room-back:active { transform:scale(.97); }
-.sd-room-open:focus-visible,.room-back:focus-visible { outline:2px solid var(--white); outline-offset:-4px; }
+.sd-room-open:hover,.room-back:hover,.room-motion:hover { background:#000; }
+.sd-room-open:active,.room-back:active,.room-motion:active { transform:scale(.97); }
+.sd-room-open:focus-visible,.room-back:focus-visible,.room-motion:focus-visible { outline:2px solid var(--white); outline-offset:-4px; }
 .sd-room-open svg:last-child { width:16px; height:16px; }
 .sd-room-choices {
  position:absolute; left:50%; bottom:calc(100% + var(--space-2)); translate:-50% 0;
@@ -123,8 +123,8 @@
 @starting-style { .sd-room-choices:not([hidden]) { opacity:0; scale:.95; } }
 @media(min-width:1001px) {
  .camera-v2 .camera-embedded:not(.camera-3d-intro)>.sd-rooms:not([hidden]) { display:block; position:absolute; z-index:5; left:50%; top:98%; transform:translate(-50%,-50%); }
- .room .sd-rooms:not([hidden]) { display:block; position:relative; }
 }
+.room .sd-rooms:not([hidden]) { display:block; position:relative; }
 .room { position:fixed; z-index:1; inset:0; overflow:hidden; }
 .in-room .stage { position:relative; z-index:2; }
 :root:has(.in-room) { overflow-y:hidden; }       /* the page behind must not show its scrollbar */
@@ -132,8 +132,48 @@
 .room canvas:active { cursor:grabbing; }
 .room canvas:focus-visible { outline:2px solid var(--white); outline-offset:-4px; }
 .room-bar {
- position:absolute; left:0; right:0; bottom:var(--space-6); display:flex; justify-content:center; gap:var(--space-2);
+ position:absolute; left:0; right:0; bottom:calc(var(--space-6) + env(safe-area-inset-bottom)); display:flex; justify-content:center; gap:var(--space-2);
  pointer-events:none; opacity:0; visibility:hidden; transition:opacity .16s ease-out,visibility 0s .16s;
 }
 .room-bar>* { pointer-events:auto; }
 .room.is-open .room-bar { opacity:1; visibility:visible; transition:opacity .2s ease-out; }
+.room-back { display:block; }
+.room-motion { order:1; justify-content:center; min-width:76px; }
+.room-motion[aria-pressed=true] { background:var(--hardware-accent); }
+.room-motion-note {
+ position:absolute; bottom:calc(100% + 10px); max-width:90vw; padding:8px 12px;
+ color:var(--white); background:#1d1e20; border-radius:var(--corner); text-align:center;
+}
+.room-motion-note:empty,.room-bar:has(.sd-room-open[aria-expanded=true]) .room-motion-note { display:none; }
+.room.is-open { z-index:15; }
+@media (max-width:1000px) {
+ /* Place Rooms on the grip with Explore, clear of the physical wheel. */
+ .camera-v2 .camera .mobile-explore { top:79.5%; }
+ .camera>.sd-rooms {
+  position:absolute; z-index:5; left:63%; top:86%; transform:translate(-50%,-50%);
+ }
+ .stage:not(.inspecting) .camera:not([data-sd-state=lcd])>.sd-rooms:not([hidden]) { display:block; }
+ .camera-mobile-boot .camera>.sd-rooms,.camera:is(.mobile-camera-entering,.mobile-camera-settling)>.sd-rooms { visibility:hidden; }
+ .camera>.sd-rooms .sd-room-open {
+  flex-direction:column; justify-content:center; min-height:52px; min-width:68px; padding:4px; gap:4px;
+  font-size:14px; text-shadow:0 1px 3px #000; background:none;
+ }
+ .camera>.sd-rooms .sd-room-open svg:first-child { width:21px; height:21px; stroke-width:1.75; }
+ .camera>.sd-rooms .sd-room-open svg:last-child,.room-back span { display:none; }
+ .camera>.sd-rooms .sd-room-choices { left:auto; right:0; translate:none; transform-origin:bottom right; }
+ .room-bar { bottom:calc(14px + env(safe-area-inset-bottom)); gap:6px; font-size:14px; }
+ .room-bar button { min-height:44px; }
+ .room-bar :is(.room-back,.sd-room-open,.room-motion) { padding:0 12px; gap:5px; }
+ .room-bar .sd-room-choices { min-width:148px; }
+ .room { overscroll-behavior:none; touch-action:none; }
+}
+@media (max-width:1000px) and (orientation:landscape) {
+ .camera-v2 .camera .mobile-explore { top:29%; }
+ .camera-v2 .camera>.sd-rooms {
+  left:84%; top:calc(29% + 56px);
+ }
+ .camera>.sd-rooms .sd-room-choices { right:100%; bottom:50%; translate:0 50%; transform-origin:right; }
+}
+@media (prefers-reduced-motion:reduce) {
+ .sd-room-choices,.room-bar,.room.is-open .room-bar { transition:none; }
+}

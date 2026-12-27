@@ -88,7 +88,9 @@ The gallery's public name is Content across the menu, footer, mobile navigation,
 
 ## Roger’s rooms
 
-The Childhood and College SD cards each hold a room as well as photos: Roger’s childhood bedroom and his current room. “See my rooms” under the desktop camera lists them. Picking one turns the camera over, swaps the card and lowers the camera, leaving the visitor standing in the middle of that room. Dragging or the arrow keys look around. The card button switches rooms the same way, and “Back to the camera” or Escape brings the camera back showing that card’s photos. Browser Back returns to the page before. With reduced motion the room fades in instead. Phones never see the button.
+The Childhood and College SD cards each hold a room as well as photos: Roger’s childhood bedroom and his current room. “See my rooms” under the desktop camera lists them. Picking one turns the camera over, swaps the card and lowers the camera, leaving the visitor standing in the middle of that room. Drag or use the arrow keys to look around. Scroll vertically to look up and down, and horizontally or with Shift to turn. The card button switches rooms the same way, and “Back to the camera” or Escape brings the camera back showing that card’s photos. Browser Back returns to the page before. With reduced motion the room fades in instead. On phones, tap Rooms under Explore on the camera grip. Picking a room fades straight into it, and a one-finger drag looks around.
+
+Selecting a room starts Gyro on compatible touch devices and requests motion access if required. Tap Gyro to turn it off or back on. `site/room-motion.js` measures changes in the direction of the phone’s rear camera so dragging still works with Gyro on. Closing the room stops the sensor listener. Use HTTPS for phone testing. Without sensor access, touch and scroll still work.
 
 `site/sd-card-swap.js` runs the sequence and `site/room.js` draws the room behind the camera. `room.js` downloads when the card list opens and a model only when its card is picked. To add a room, set `room: true` on its card in `site/sd-cards.js` and add an entry under the same id in `room.js`.
 

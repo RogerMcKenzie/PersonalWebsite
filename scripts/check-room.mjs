@@ -2,7 +2,18 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { ROOMS } from '../site/room.js';
+import { direction } from '../site/room-motion.js';
 import { extraMemoryCards } from '../site/sd-cards.js';
+
+// Same view when holding the phone upright or rolled on either side.
+for (const [alpha, beta, gamma] of [[45, 90, 0], [135, 0, -90], [315, 0, 90]]) {
+  const { yaw, pitch } = direction({ alpha, beta, gamma });
+  assert.ok(Math.abs(Math.sin(yaw - Math.PI / 4)) < 1e-8 && Math.cos(yaw - Math.PI / 4) > 0);
+  assert.ok(Math.abs(pitch) < 1e-8);
+}
+assert.ok(Math.abs(direction({ alpha: 0, beta: 60, gamma: 0 }).pitch + Math.PI / 6) < 1e-8);
+assert.equal(direction({ alpha: null, beta: 80, gamma: 0 }), undefined);
+assert.equal(direction({ alpha: 0, beta: 0, gamma: 0 }), undefined);
 
 const furniture = {
   childhood: ['Bed', 'Bookshelf', 'Chair', 'Desk', 'Dresser', 'Laptop', 'Monitor', 'Nest_Hub', 'Shell', 'TV', 'Window'],

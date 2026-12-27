@@ -1,3 +1,4 @@
+import { requestMotion } from './room-motion.js?v=1';
 import { frameCount, mobileMotion, restPose, sampleMotion, swapPaths } from './sd-card-motion.js?v=flight-1';
 
 const imagePaths = { auto: 'assets/camera/sd-motion-auto.webp?v=flight-1', manual: 'assets/camera/sd-motion-manual.webp?v=flight-1' };
@@ -74,7 +75,8 @@ export function createCardSwap({ camera, lcd, cards, activeCard, reducedMotion, 
  const roomBack = document.createElement('button');
  roomBack.type = 'button';
  roomBack.className = 'room-back';
- roomBack.textContent = 'Back to the camera';
+ roomBack.innerHTML = 'Back<span> to the camera</span>';
+ roomBack.setAttribute('aria-label', 'Back to the camera');
  const roomBar = document.createElement('div');
  roomBar.className = 'room-bar';
  roomBar.append(roomBack);
@@ -123,10 +125,12 @@ export function createCardSwap({ camera, lcd, cards, activeCard, reducedMotion, 
   back.hidden = !atHatch;
   camera.querySelector('[data-swap-sd]')?.setAttribute('aria-expanded', String(selecting));
   roomPicker.hidden = !['idle', 'lcd', 'room'].includes(state) && !roomNote;
-  roomLabel.textContent = roomNote || (state === 'room' ? activeCard().name : 'See my rooms');
+  const label = roomNote || (state === 'room' ? activeCard().name : 'See my rooms');
+  roomLabel.textContent = phoneLayout.matches && !roomNote && state !== 'room' ? 'Rooms' : label;
+  roomButton.setAttribute('aria-label', label);
   for (const rows of [lcdRows, hatchRows, roomRows]) {
    for (const button of rows) {
-    const current = button.dataset.sdInsert === activeCard().id;
+    const current = (button.dataset.sdInsert ?? button.dataset.sdRoom) === activeCard().id;
     if (rows === hatchRows) button.hidden = state !== 'hatch';
     button.toggleAttribute('aria-current', current);
     if (current) button.setAttribute('aria-current', 'true');
@@ -243,7 +247,7 @@ export function createCardSwap({ camera, lcd, cards, activeCard, reducedMotion, 
  function reset({ focus = false, instant = false } = {}) {
   toggleRooms(false);
   if (room?.lowered && !instant) { leaveRoom(focus); return; }
-  const returnTo = room ? () => roomButton.focus({ preventScroll: true }) : onReturn;
+  const returnTo = (room || roomNote) ? () => roomButton.focus({ preventScroll: true }) : onReturn;
   room?.close();
   room = undefined;
   leaving = false;
@@ -350,14 +354,14 @@ export function createCardSwap({ camera, lcd, cards, activeCard, reducedMotion, 
  }
 
  function loadRoomCode() {
-  roomCode ??= import('./room.js?v=rooms-16').catch(error => { roomCode = undefined; throw error; });
+  roomCode ??= import('./room.js?v=rooms-17').catch(error => { roomCode = undefined; throw error; });
   return roomCode;
  }
 
- async function loadRoom(id, signal) {
+ async function loadRoom(id, signal, motion) {
   const { createRoomView } = await loadRoomCode();
   if (signal.aborted) return;
-  room ??= createRoomView({ camera, controls: roomBar, reducedMotion, onLost: () => reset({ focus: true, instant: true }) });
+  room ??= createRoomView({ camera, motion, controls: roomBar, reducedMotion, onLost: () => reset({ focus: true, instant: true }) });
   await room.load(id);
  }
 
@@ -365,42 +369,58 @@ export function createCardSwap({ camera, lcd, cards, activeCard, reducedMotion, 
  async function enterRoom(id) {
   const card = cards.find(candidate => candidate.id === id);
   const switching = state === 'room';
-  if (!card || !['idle', 'lcd', 'room'].includes(state) || (switching && card.id === activeCard().id)) return;
+  if (!card || !['idle', 'lcd', 'room'].includes(state)) return;
+  if (switching && card.id === activeCard().id) { roomNote = ''; sync(); return; }
   automatic = true;
   committed = false;
   roomNote = '';
-  const signal = begin('manual');
+  // Phones have a portrait shell, without the desktop camera's live SD compartment.
+  const direct = phoneLayout.matches || !camera.sdCompartment?.available();
+  if (direct) transaction = new AbortController();
+  const signal = direct ? transaction.signal : begin('manual');
   state = 'moving';
   status.textContent = `Opening the ${card.name} room`;
   let failed = false;
-  const loaded = loadRoom(id, signal).catch(error => { failed = true; console.warn('Room unavailable.', error); });
-  if (switching) paint({ ...restPose, turn: 1 });
-  sync();
-  if (!await (switching ? room.fly(0) : play('turn', signal))) return;
-  if (card.id !== activeCard().id) {
-   if (!await play('hatch', signal) || !await playSwap('swap', signal, card, { entering: !switching, pace: 1.35 })) return;
-  } else {
-   committed = true;
-   onInsert(card.id, { entering: true });
+  const motion = switching ? undefined : requestMotion();
+  const loaded = loadRoom(id, signal, motion).catch(error => { failed = true; console.warn('Room unavailable.', error); });
+  if (!direct) {
+   if (switching) paint({ ...restPose, turn: 1 });
+   sync();
+   if (!await (switching ? room.fly(0) : play('turn', signal))) return;
+   if (card.id !== activeCard().id) {
+    if (!await play('hatch', signal) || !await playSwap('swap', signal, card, { entering: !switching, pace: 1.35 })) return;
+   } else {
+    committed = true;
+    onInsert(card.id, { entering: true });
+   }
   }
-  roomNote = `Loading ${card.name}…`;
+  roomNote = direct ? 'Loading…' : `Loading ${card.name}…`;
   sync();
   await loaded;
   if (signal.aborted) return;
   roomNote = '';
   sync();
   if (failed) {
-   if (!await play('turn', signal, { reverse: true })) return;
-   reset({ focus: true });
-   roomNote = 'Couldn’t load. Try again';
+   if (direct && switching) {
+    state = 'room';   // leave the current room available while the visitor retries
+   } else {
+    if (!direct && !await play('turn', signal, { reverse: true })) return;
+    reset({ focus: true });
+   }
+   roomNote = direct ? 'Retry' : 'Couldn’t load. Try again';
    status.textContent = `The ${card.name} room couldn’t load`;
    sync();
    return;
   }
-  roomBar.append(roomPicker);
+  if (direct) {
+   if (switching && !await room.fly(0)) return;
+   committed = true;
+   onInsert(card.id, { entering: !switching });
+  }
+  if (!switching) roomBar.append(roomPicker);
   room.show(id);
   if (!await room.fly(1) || signal.aborted) return;
-  camera.sdCompartment.finish();        // ready to come back screen first
+  if (!direct) camera.sdCompartment.finish(); // ready to come back screen first
   medium = undefined;
   position = { ...restPose };
   state = 'room';
@@ -430,6 +450,7 @@ export function createCardSwap({ camera, lcd, cards, activeCard, reducedMotion, 
   if (returned) reset({ focus: true });
  }
 
+ phoneLayout.addEventListener('change', () => sync());
  launch.addEventListener('click', underside);
  showHatch.addEventListener('click', underside);
  openHatch.addEventListener('click', openManualHatch);
@@ -446,7 +467,7 @@ export function createCardSwap({ camera, lcd, cards, activeCard, reducedMotion, 
  }
  roomButton.addEventListener('click', () => { if (state !== 'moving') toggleRooms(roomChoices.hidden); });
  roomBack.addEventListener('click', () => reset({ focus: true }));
- camera.addEventListener('sd-renderer-lost', () => { if (medium === 'live' || room) reset({ focus: true, instant: true }); });
+ camera.addEventListener('sd-renderer-lost', () => { if (medium === 'live') reset({ focus: true, instant: true }); });
  document.addEventListener('keydown', event => {
   if (event.key !== 'Escape' || (state === 'idle' && roomChoices.hidden)) return;
   event.preventDefault();
