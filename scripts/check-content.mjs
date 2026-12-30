@@ -31,12 +31,31 @@ for(const mobile of [false,true]){
  assert.deepEqual(lists.projects.items.map(item=>item.name),['Studio Stack','NerveUI','Copy Cabinet','Home Server','RolesAhead','Shorts Studio','Jenna’s Recipes']);
  assert.equal((html.match(/<button data-pick=/g)||[]).length,lists.projects.items.length);
 }
+const picker=viewHTML('projects',{...base,projectMenu:true});
+assert.doesNotMatch(picker,/<video/,'idle grid must not fetch videos');
 const mobileProjects=index=>viewHTML('projects',{...base,mobile:true,listIndex:{projects:index}});
 for(const [index,project] of lists.projects.items.entries()){
  assert.ok(mobileProjects(index).includes(`data-work="${project.id}"`));
  const html=viewHTML('projects',{...base,listIndex:{projects:index}});
- assert.match(project.url,/^https:\/\//);
- assert.ok(html.includes('href="'+project.url+'"'));
+ if(project.id==='home-server'){
+  assert.doesNotMatch(html+mobileProjects(index),/data-tour/);
+ }else{
+  for(const [size,markup] of [['thumb',picker],['d',html],['m',mobileProjects(index)]]){
+   const path=`assets/projects/tours/${project.tour}-${size}.mp4`;
+   assert.ok(markup.includes(`data-tour="${path}"`),`wrong walkthrough for ${project.name} (${size})`);
+   assert.ok(existsSync(new URL('../site/'+path,import.meta.url)),`missing ${path}`);
+  }
+  assert.match(html,/data-tour-toggle hidden/);
+ }
+ if(['rolesahead','shorts-studio'].includes(project.id)){
+  assert.doesNotMatch(html+mobileProjects(index),/lcd-cta|Try the demo|href="undefined"/);
+ }else{
+  assert.match(project.url,/^https:\/\//);
+  for(const view of [html,mobileProjects(index)]){
+   assert.ok(view.includes('href="'+project.url+'"'));
+   assert.ok(view.includes(project.cta));
+  }
+ }
  for(const src of [project.img,project.screenshot].filter(Boolean))assert.ok(existsSync(new URL("../site/"+src,import.meta.url)),`missing ${src}`);
 }
 for(const photo of memoryCards.flatMap(card=>card.photos)){

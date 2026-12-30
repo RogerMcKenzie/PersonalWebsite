@@ -101,3 +101,9 @@ The College room imports the North Face and Case Logic backpacks from `scripts/b
 The College room imports the `Footwear` and `Shoe rack` collections from `scripts/shoes/Shoe-Rack.blend`. Each shoe has its own parent for placement and uses modelled details and procedural materials. The `Pocket items` collection under `Shoe rack` holds the keys, black leather wallet and closed AirPods case. The room build simplifies each pair of shoes and each tabletop item separately. The rack photo in `scripts/shoes/rack.jpg` is a visual reference only.
 
 The posters in the current room come from Roger’s own video of his wall, with the lettering reset because the footage was soft, in `scripts/posters/`. A straight photo of each at the same 2:3 shape can replace them. The artwork is by Michael Kreiser (michaelkreiserart.com).
+
+## Project walkthroughs
+
+Each website in Projects has a silent, looping recording of the app. RolesAhead shows Batch review with sample applications. Shorts Studio shows “Who Stole Your Height?” from Weird Has Reasons. Both recordings use the deployed interfaces and omit external demo links. Hover or focus a thumbnail to preview one project. Opening a project plays a larger recording with a pause button beside the arrows. Home Server keeps its hardware photo. Reduced motion, data saver and unavailable playback keep the original images.
+
+The optional `tour` field in `site/portfolio-views.js` names three H.264 MP4 files under `site/assets/projects/tours/`. Use `-d.mp4` for desktop (1280 × 576), `-m.mp4` for a separate narrow recording (about 640 × 640) and `-thumb.mp4` for the grid (480 × 216). Use a new stem when replacing cached clips. Run `npm run test:content` to verify the template and files.

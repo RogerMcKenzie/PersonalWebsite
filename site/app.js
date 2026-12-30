@@ -1,8 +1,9 @@
 import { sections, sectionIds, sectionAliases, normaliseSection, browsingLabel } from './sections.js?v=content-names-20261117-1';
-import { activeCard, memoryCards, insertMemoryCard, contentTabs, contentItems, selectedContentIndex, contactIconsHTML, photos, videos, lists, menuPreviews, slideshowView, indexCaption, viewHTML } from './portfolio-views.js?v=project-screens-1';
+import { activeCard, memoryCards, insertMemoryCard, contentTabs, contentItems, selectedContentIndex, contactIconsHTML, photos, videos, lists, menuPreviews, slideshowView, indexCaption, viewHTML } from './portfolio-views.js?v=project-tours-3';
 import { createCardSwap } from './sd-card-swap.js?v=rooms-18';
 import { createPhotoZoom } from './photo-zoom.js?v=4';
 import { createMobilePhotoViewer } from './mobile-photo-viewer.js?v=photo-playback-1';
+import { watchTours } from './project-tours.js?v=1';
 import { createPageMotion } from './page-motion.js?v=project-playback-1';
 
 const views=sectionIds;
@@ -140,6 +141,8 @@ function applyView(view,{focus=false,hash=true,instant=false}={}){
  view=normalise(view);
  const entering=changed&&!instant&&!wheelDrag?.turning&&
   (view!=='photos'||photoMode==='index');
+ tours?.destroy();
+ tours=null;
  current=view;
  setMenuOpen(false);
  document.body.dataset.cameraView=view;
@@ -290,6 +293,7 @@ function setMenuOpen(open,{focus=false}={}){
  if(open)cameraMenu.scrollTop=0;
  updateBrowseLabels();
  display.inert=open;
+ tours?.sync();
  menuToggle.setAttribute('aria-expanded',String(open));
  updateNav();
  if(open&&focus)menuButtons[menuIndex].focus({preventScroll:true});
@@ -307,7 +311,9 @@ cameraMenu.addEventListener('keydown',e=>{
 
 // ---------------------------------------------------------------- projects
 // The selected project is independent of the LCD's picker.
+let tours;
 function watchProject(){
+ tours=watchTours(pageMotion.current.querySelector('.showcase'),reducedMotion);
  const art=pageMotion.current.querySelector('.project-art');
  if(!art)return;
  const img=art.querySelector('img');
@@ -325,6 +331,7 @@ function showProject(action){
  if(!old)return;
  pageMotion.cancel();
  page.querySelector('.project-out')?.remove();
+ tours?.destroy();
  old.inert=true;
  old.classList.add('project-out');
  page.insertAdjacentHTML('afterbegin',viewHTML('projects',viewState()));

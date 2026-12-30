@@ -35,11 +35,12 @@
  display:grid;grid-template-rows:minmax(0,1fr) auto;grid-template-columns:100%;
  gap:5px;min-width:0;font-size:16px;line-height:1.2;
 }
-.project-options img {min-height:0;width:100%;height:100%;object-fit:cover;object-position:top;background:#202428}
+.project-thumb {position:relative;display:block;min-height:0;height:100%;overflow:hidden}
+.project-options img {display:block;min-height:0;width:100%;height:100%;object-fit:cover;object-position:top;background:#202428}
 .project-options img[data-work=home-server] {object-position:center 42%}
-.project-options span {display:flex;align-items:center;justify-content:space-between}
+.project-options button>span:last-child {display:flex;align-items:center;justify-content:space-between}
 .camera-v2 .picker [aria-current=true] {font-weight:700}
-.picker [aria-current=true] img {outline:2px solid var(--red);outline-offset:-2px}
+.picker [aria-current=true] .project-thumb::after {content:"";position:absolute;inset:0;outline:2px solid var(--red);outline-offset:-2px}
 .camera-v2 .picker [aria-current=true] svg {color:var(--red);stroke-width:3;width:1em;height:1em}
 .camera-v2 .picker .project-options button:focus-visible {outline:2px solid white;outline-offset:3px}
 @media(max-width:1000px){
@@ -69,3 +70,14 @@
 
 /* End Nerve's introductory crop before the next heading. */
 .showcase[data-work=nerve] .project-caption {padding-block:20px 18px}
+
+/* The accessible still stays under the clip until playback actually begins. */
+.showcase video {
+ position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top;
+ pointer-events:none;opacity:0;transition:opacity 180ms ease-out;
+}
+.showcase video.playing {opacity:1}
+.project-thumb video {object-position:center}
+.camera-v2 .project-actions [data-tour-toggle][hidden],
+[data-tour-toggle]:not(.paused) svg:last-child,
+[data-tour-toggle].paused svg:first-child {display:none}

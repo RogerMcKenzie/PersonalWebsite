@@ -13,6 +13,7 @@ const ICON={
  out:svg('<path d="M7 17 17 7M9 7h8v8"/>'),
  left:svg('<path d="m15 6-6 6 6 6"/>'),
  right:svg('<path d="m9 6 6 6-6 6"/>'),
+ pause:svg('<path d="M8 5v14M16 5v14"/>'),
  play:svg('<path d="M7 5v14l12-7z"/>'),
  grid:svg('<rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/>'),
  photo:svg('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 17 5-5 4 4 3-3 4 4"/>'),
@@ -53,6 +54,7 @@ const lists={
  projects:{label:sections.projects,items:[
   {
     "id": "studio-stack",
+    "tour": "studio-stack",
     "name": "Studio Stack",
     "img": "assets/projects/studio-stack-m.webp?v=tour",
     "alt": "Studio Stack product tour showing equipment booking and QR checkout",
@@ -63,6 +65,7 @@ const lists={
   },
   {
     "id": "nerve",
+    "tour": "nerve-ui",
     "name": "NerveUI",
     "img": "assets/projects/nerve-ui-m.webp",
     "alt": "NerveUI component library and design tokens",
@@ -73,6 +76,7 @@ const lists={
   },
   {
     "id": "synapse",
+    "tour": "copy-cabinet",
     "name": "Copy Cabinet",
     "img": "assets/projects/copy-cabinet-m.webp",
     "alt": "Copy Cabinet prompt library by department",
@@ -92,26 +96,25 @@ const lists={
   },
   {
     "id": "rolesahead",
+    "tour": "rolesahead-v3",
     "name": "RolesAhead",
-    "img": "assets/projects/rolesahead-m.webp",
-    "alt": "RolesAhead inbox for reviewing tailored résumés",
-    "text": "I added a review queue for résumé edits tailored to each job.",
-    "url": "https://rogermckenzie.github.io/ResumeMatcher/",
-    "screenshot": "assets/projects/rolesahead-d.webp",
-    "cta": "Try the demo"
+    "img": "assets/projects/rolesahead-m.webp?v=3",
+    "alt": "RolesAhead batch review with application stages and résumé scores",
+    "text": "I built a tracker to review applications in batches and follow each one through interviews.",
+    "screenshot": "assets/projects/rolesahead-d.webp?v=3"
   },
   {
     "id": "shorts-studio",
+    "tour": "shorts-studio-v3",
     "name": "Shorts Studio",
-    "img": "assets/projects/shorts-studio-m.webp",
-    "alt": "Shorts Studio overview and review queue",
-    "text": "I built a tool that turns a topic into a narrated Short with captions.",
-    "url": "https://rogermckenzie.github.io/ShortsStudio/",
-    "screenshot": "assets/projects/shorts-studio-d.webp",
-    "cta": "Try the demo"
+    "img": "assets/projects/shorts-studio-m.webp?v=3",
+    "alt": "Shorts Studio showing Kevin in Who Stole Your Height?",
+    "text": "I built a studio where I can review a Short, read its script and flag scenes for edits.",
+    "screenshot": "assets/projects/shorts-studio-d.webp?v=3"
   },
   {
     "id": "jennas-recipes",
+    "tour": "jennas-recipes",
     "name": "Jenna’s Recipes",
     "img": "assets/projects/jennas-recipes-m.webp",
     "alt": "Jenna’s Recipes homepage and recipe search",
@@ -134,13 +137,19 @@ function homeView(){
   <div class="lcd-who lcd-shadow"><h1>Roger McKenzie</h1><p>Software developer and content creator</p></div></div>`;
 }
 
+function tourSource(item,size){
+ return item.tour?` data-tour="assets/projects/tours/${item.tour}-${size}.mp4"`:'';
+}
+
 function projectView({listIndex,mobile,projectMenu=false}){
  const items=lists.projects.items,index=listIndex.projects,item=items[index];
  const heading='<h1 class="lcd-sr">Projects</h1>';
  if(projectMenu)return `<section class="showcase picker">${heading}
   <div class="project-options" aria-label="All projects">${items.map((p,i)=>`
    <button data-pick="${i}" aria-current="${i===index}">
-    <img data-work="${p.id}" src="${p.screenshot||p.img}" alt="" draggable="false">
+    <span class="project-thumb"${tourSource(p,'thumb')}>
+     <img data-work="${p.id}" src="${p.screenshot||p.img}" alt="" draggable="false">
+    </span>
     <span>${p.name}${i===index?ICON.check:''}</span>
    </button>`).join('')}
   </div></section>`;
@@ -148,18 +157,19 @@ function projectView({listIndex,mobile,projectMenu=false}){
  return `<section class="showcase ${!mobile&&!item.screenshot?'project-split':''}" data-work="${item.id}">
   ${heading}
   <div class="project-stage">
-   <div class="project-art">
+   <div class="project-art"${tourSource(item,mobile?'m':'d')}>
     <span>Loading image</span>
     <img src="${src}" alt="${item.alt}" draggable="false" fetchpriority="high">
    </div>
    <div class="project-caption">
     <h2>${item.name}</h2>
     <p>${item.text}</p>
-    <a class="lcd-cta" href="${item.url}" ${external}>${item.cta}${ICON.out}</a>
+    ${item.url?`<a class="lcd-cta" href="${item.url}" ${external}>${item.cta}${ICON.out}</a>`:''}
    </div>
   </div>
   <div class="project-actions">
    <button data-project-action="list">${ICON.grid}All projects</button>
+   ${item.tour?`<button data-tour-toggle hidden aria-label="Pause walkthrough">${ICON.pause}${ICON.play}</button>`:''}
    <button data-project-action="prev" aria-label="Previous project">${ICON.left}</button>
    <button data-project-action="next" aria-label="Next project">${ICON.right}</button>
   </div>
