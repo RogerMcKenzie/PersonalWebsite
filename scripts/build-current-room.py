@@ -559,12 +559,15 @@ room.STAND = (1.45, 1.75, 1.5)
 room.ROOM = ("Shell", "Window", "Closet")
 room.TRIANGLES = {"Bed": 9000, "Chair": 6500, "Backpack_Grey": 3450, "Backpack_Dark": 2650,
                   "Laptop": 2600, "Fan": 2200, "Purifier": 1400, "Keychain": 180,
+                  "Keys": 356, "Wallet": 170, "AirPods": 220,
                   "North_Face": 1020, "Case_Logic": 750,
                   "Shoes": 4000, "Silver_Runners": 4200, "Work_Boots": 4100, "Clogs": 2450}
 room.DETAIL = {"Floor_Planks": 1.5, "Wall_Warm_White": .5, "Ceiling": .35, "White_Paint": .7, "Hub_Screen": 6,
                "Poster_because-the-internet": 5, "Poster_through-the-wire": 5,
                "Slate nylon": 2, "Charcoal twill": 2, "Ivory thread": 6, "Black felt": 6, "Antique pewter": 6,
                "Pumpkin velour": 4, "Clover fleece": 4, "Leaf fleece": 4, "Pistachio fleece": 4, "Royal blue": 5, "Jersey": 4,
+               "Black calfskin": 5, "Wallet lining": 3, "Edge ink": 3, "AirPods shell": 6,
+               "Brushed nickel": 5, "Polished steel": 5, "Status LED": 8,
                "Oxblood": 3, "Heel tab": 4, "Foam": 3, "Silver foil": 3, "Pewter": 3, "Nubuck": 2,
                "Cloud mesh": 2, "Pearl mesh": 2, "Honey leather": 2, "Padded collar": 2,
                "Clog_Cork": 3, "Clog_Suede": 2, "Clog_Footbed": 2}

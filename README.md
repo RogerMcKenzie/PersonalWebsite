@@ -98,6 +98,6 @@ Both rooms are modelled, lit and baked in Blender, so the site draws them withou
 
 The College room imports the North Face and Case Logic backpacks from `scripts/backpacks/Backpacks-Web.blend`. Edit the two bag collections there. Both logos and the plush keychains use Blender geometry and procedural materials. The room build positions each collection by its root object and uses the parts’ `group` properties to simplify them for the web. The original backpack photos are kept for reference.
 
-The College room imports the `Footwear` and `Shoe rack` collections from `scripts/shoes/Shoe-Rack.blend`. Each shoe has its own parent for placement and uses modelled details and procedural materials. The room build simplifies each pair separately. The rack photo in `scripts/shoes/rack.jpg` is a visual reference only.
+The College room imports the `Footwear` and `Shoe rack` collections from `scripts/shoes/Shoe-Rack.blend`. Each shoe has its own parent for placement and uses modelled details and procedural materials. The `Pocket items` collection under `Shoe rack` holds the keys, black leather wallet and closed AirPods case. The room build simplifies each pair of shoes and each tabletop item separately. The rack photo in `scripts/shoes/rack.jpg` is a visual reference only.
 
 The posters in the current room come from Roger’s own video of his wall, with the lettering reset because the footage was soft, in `scripts/posters/`. A straight photo of each at the same 2:3 shape can replace them. The artwork is by Michael Kreiser (michaelkreiserart.com).

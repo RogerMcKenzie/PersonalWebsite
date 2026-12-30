@@ -42,6 +42,14 @@ for (const [room, { url, stand }] of Object.entries(ROOMS)) {
       assert.ok(Math.abs(min[1] - shelf) < .005 && max[1] < shelf + .19, `${pair} fits its shelf`);
       assert.ok(min[2] >= -1.50 && max[2] <= -.90 && max[2] - min[2] > .17, `${pair} spans two shoes on the rack`);
     }
+    const rack = bounds.get('Rack');
+    for (const [item, width] of [['Keys', .085], ['Wallet', .11], ['AirPods', .065]]) {
+      const part = bounds.get(item);
+      assert.ok(part && Math.abs(part.min[1] - rack.max[1]) < .001, `${item} rests on the rack`);
+      assert.ok([0, 2].every(i => part.min[i] >= rack.min[i] && part.max[i] <= rack.max[i]
+        && part.max[i] - part.min[i] <= width), `${item} fits on the rack at pocket size`);
+      assert.ok(part.min[2] > bounds.get('Purifier').max[2], `${item} clears the purifier`);
+    }
     const dresser = bounds.get('Dresser'), hub = bounds.get('Nest_Hub');
     assert.ok(Math.abs(hub.min[1] - dresser.max[1]) < .001, 'Nest Hub rests on the dresser');
     assert.ok([0, 2].every(i => hub.min[i] >= dresser.min[i] && hub.max[i] <= dresser.max[i]), 'Nest Hub fits on the dresser');

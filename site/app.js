@@ -1,6 +1,6 @@
 import { sections, sectionIds, sectionAliases, normaliseSection, browsingLabel } from './sections.js?v=content-names-20261117-1';
 import { activeCard, memoryCards, insertMemoryCard, contentTabs, contentItems, selectedContentIndex, contactIconsHTML, photos, videos, lists, menuPreviews, slideshowView, indexCaption, viewHTML } from './portfolio-views.js?v=project-screens-1';
-import { createCardSwap } from './sd-card-swap.js?v=rooms-17';
+import { createCardSwap } from './sd-card-swap.js?v=rooms-18';
 import { createPhotoZoom } from './photo-zoom.js?v=4';
 import { createMobilePhotoViewer } from './mobile-photo-viewer.js?v=photo-playback-1';
 import { createPageMotion } from './page-motion.js?v=project-playback-1';

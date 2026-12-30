@@ -354,7 +354,7 @@ export function createCardSwap({ camera, lcd, cards, activeCard, reducedMotion, 
  }
 
  function loadRoomCode() {
-  roomCode ??= import('./room.js?v=rooms-17').catch(error => { roomCode = undefined; throw error; });
+  roomCode ??= import('./room.js?v=rooms-18').catch(error => { roomCode = undefined; throw error; });
   return roomCode;
  }
 

@@ -12,7 +12,7 @@ export const ROOMS = {
     alt: 'My childhood bedroom in 3D: a desk between two windows, a bookshelf, a twin bed, a dresser and a TV.',
   },
   college: {
-    url: 'assets/room/current.glb?v=current-13', sky: 0xffebcb, stand: [1.45, 1.5, -1.75], turn: .3,
+    url: 'assets/room/current.glb?v=current-14', sky: 0xffebcb, stand: [1.45, 1.5, -1.75], turn: .3,
     mirror: .035,       // x of the closet doors, halfway between the two sliding panels
     alt: 'My current room in 3D: a desk under the window, a bed, mirrored closet doors, a dresser, backpacks and posters.',
   },
