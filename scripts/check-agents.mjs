@@ -124,7 +124,7 @@ async function checkDiscovery(home) {
       assert.ok(main.length >= 500, path);
       assert.ok(guide.includes(`](${loc})`) && home.includes(`href="${path}"`), path);
       if (path === '/contact') assert.match(page, /mailto:roger@rogermckz\.dev/);
-      if (path === '/privacy') assert.match(main, /session storage.*Google Docs.*YouTube/);
+      if (path === '/privacy') assert.match(main, /Cloudflare.*Web Analytics.*session storage.*Google Docs.*YouTube/);
       console.log(`PASS ${path} (${main.length} characters)`);
     }
   }
