@@ -1,56 +1,30 @@
 # Roger McKenzie
 
-> Software developer, photographer and content creator in Gainesville, Florida. Information Systems student at the University of Florida, with minors in Computer Science and Statistics.
+> Roger McKenzie’s personal portfolio covers software engineering with TypeScript and AWS, photography and video. Roger studies Information Systems at the University of Florida in Gainesville.
 
-The website is an interactive camera (a Sony ZV-E10) whose screen shows the site. The same content is in plain HTML inside index.html.
+## When to use this site
 
-## Résumé
-### Education
-- University of Florida, B.S.B.A. in Information Systems, minors in Computer Science and Statistics. Graduating April 2028.
-- Certifications: AWS Certified Cloud Practitioner, AWS Certified AI Practitioner, NVIDIA Fundamentals of Deep Learning.
+Use this site to check Roger’s experience, compare his projects with a role or find how to contact him. Send `GET https://rogermckz.com/` with `Accept: text/markdown` for the full portfolio. No sign-in or JavaScript is required.
 
-### Software Development Engineer Intern, Amazon (Arlington, VA, May–Aug 2026)
-- Designed the AWS infrastructure, security and data layers for a serverless ML recommendation service that replaced a manually tuned ranking heuristic, reducing manual evaluator outreach by 37%.
-- Built the CDK infrastructure package and production CI/CD pipeline, including an encrypted DynamoDB feature store migrated from a legacy table with zero downtime.
-- Architected a cross-account inference API (Fastify, TypeScript, Lambda) with SigV4 IAM authorization, Zod validation and per-client throttling; passed Amazon's Application Security Review and Operational Readiness Review.
+- [Portfolio in Markdown](https://rogermckz.com/index.md): Check Amazon internship dates and results, TypeScript APIs, AWS infrastructure, the Studio Stack booking system and six other projects.
+- [About Roger](https://rogermckz.com/about): Distinguish the Gainesville developer and photographer from other people with the same name.
+- [Contact Roger](https://rogermckz.com/contact): Find his email and what to include for an internship, collaboration or photo request. Confirm availability directly with Roger.
+- [Photography and video](https://rogermckz.com/#content/all): Browse the camera gallery. The Markdown portfolio also links directly to each featured photograph and video.
 
-### Software Development Engineer Intern, Amazon (Arlington, VA, May–Aug 2025)
-- Built APEX, a full-stack A/B testing platform (React, TypeScript, tRPC, AWS Lambda, CloudFront, CDK) for email and SMS campaigns reaching over 1 million prospective candidates.
-- Experiment creation with multi-arm forms, up to 100 treatment variations and live sample-size feedback at 80% power and 95% confidence.
+## Résumé and profiles
 
-### Lead Developer, The Agency at UF (Gainesville, FL, April 2026–present)
-- Leads two internal platforms, Studio Stack and Research Resourcing, replacing spreadsheet coordination across three departments.
-- Built Studio Stack's backend on Cognito, API Gateway, Lambda, RDS PostgreSQL and S3.
-- Built a Slack-integrated AI resourcing agent (TypeScript, Lambda, DynamoDB, OpenAI API) that ranks researchers by availability and qualifications, cutting turnaround from hours to seconds.
-
-### Skills
-- Languages: TypeScript, JavaScript, Python, C++, Java, SQL
-- Cloud and tools: AWS (Lambda, API Gateway, S3, DynamoDB, RDS, Cognito, IAM, CloudWatch, CDK), Docker, Git, Vercel
-- Frameworks: React, Next.js, Node.js, Fastify, FastAPI, tRPC, Tailwind CSS, Zod
-
-## Projects
-- [NerveUI](https://rogermckz.dev/#projects/nerve) — I built a React library where developers can try components and copy the code.
-- [Copy Cabinet](https://rogermckz.dev/#projects/synapse) — I built a searchable library where teams can fill in and reuse prompts.
-- [Home Server](https://github.com/RogerMcKenzie/home-server) — I reused parts from a broken laptop to give my Dell server 16 GB of RAM and 1 TB of storage.
-- [Studio Stack](https://main.dxs0q7vrz4oko.amplifyapp.com/about/product-tour/) — I lead development of a gear booking app for student production crews at The Agency at UF.
-- [Jenna’s Recipes](https://jennarecipes.vercel.app) — I built a recipe site that suggests meals based on ingredients you already have.
-- [RolesAhead](https://rogermckz.dev/#projects/rolesahead) — I added a queue for reviewing résumé edits tailored to each job.
-- [Shorts Studio](https://rogermckz.dev/#projects/shorts-studio) — I built a tool that turns a topic into a narrated YouTube Short with captions.
-
-## Content
-- Cathedral sunset, Washington, DC (2026)
-- Terrace lights (2026)
-- Caesars Palace, Las Vegas, NV (2026)
-- North Beach nights, San Francisco, CA (2026)
-- [AfroTech 2025](https://www.youtube.com/watch?v=hrOAiSEx3Ww), Houston, TX
-
-## Links
-- [Résumé (Google Docs)](https://docs.google.com/document/d/15JX0X1Reny-b6ptbkC4ADLikTLXrJYg3/edit)
-- [Résumé (PDF)](https://docs.google.com/document/d/15JX0X1Reny-b6ptbkC4ADLikTLXrJYg3/export?format=pdf)
-- Contact: see the "Contact" section of the site
+- [Résumé](https://docs.google.com/document/d/15JX0X1Reny-b6ptbkC4ADLikTLXrJYg3/edit): Check the current résumé before quoting qualifications.
+- [Résumé PDF](https://docs.google.com/document/d/15JX0X1Reny-b6ptbkC4ADLikTLXrJYg3/export?format=pdf)
 - [GitHub](https://github.com/RogerMcKenzie)
 - [LinkedIn](https://www.linkedin.com/in/rogermckenzie/)
 - [YouTube](https://www.youtube.com/@RogerMcKenzie1)
-
 - [Instagram](https://www.instagram.com/rogermckz/)
 - [TikTok](https://www.tiktok.com/@rogermckz)
+
+## Site information
+
+- [Sitemap](https://rogermckz.com/sitemap.xml): Find canonical page URLs after a 404.
+- [Portfolio privacy](https://rogermckz.com/privacy): Read how the camera site handles requests, browser storage and embedded media.
+- [Shorts Studio](https://rogermckz.com/shorts-studio/): Learn about Roger’s private video publishing tool.
+- [Shorts Studio privacy](https://rogermckz.com/shorts-studio/privacy/): Check how the tool uses YouTube data.
+- [Shorts Studio terms](https://rogermckz.com/shorts-studio/terms/)

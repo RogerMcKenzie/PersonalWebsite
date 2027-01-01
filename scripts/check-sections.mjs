@@ -20,6 +20,11 @@ for(const id of sectionIds.filter(id=>id!=='home')){
 }
 for(const mobile of [false,true]){
  const state={mobile,listIndex:{projects:0},photoMode:'index',photoTab:'photos',photoIndex:0,videoIndex:0};
+ const home=viewHTML('home',state);
+ assert.match(home,/<h1>Roger McKenzie<\/h1>/);
+ assert.match(home,/Software engineering.*TypeScript.*photography/i);
+ assert.match(viewHTML('contact',state),/href="\/contact"/);
+ assert.match(viewHTML('contact',state),/mailto:roger@rogermckz.dev/);
  for(const id of ['projects','photos','resume']){
   assert.match(viewHTML(id,state),new RegExp(`<h1[^>]*>${sections[id]}</h1>`),`${id}, mobile=${mobile}`);
  }

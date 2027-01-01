@@ -4,13 +4,23 @@ An interactive Sony ZV-E10 portfolio with projects, photographs, videos, résum�
 
 ## Run locally
 
-Run `npm ci`, then `npm run dev` and open http://localhost:4184.
+Use Node.js 22.19 or newer. Run `npm ci`, then `npm run dev` and open http://localhost:4184. Wrangler runs the build and serves the Worker and static assets together.
 
 `npm run build` copies the pinned Three.js runtime, GLTF loader, loader utility and license from `node_modules/three` into `site/vendor/three`. Those generated assets are ignored by Git; the browser serves them locally without a CDN.
 
 ## Validate
 
 Run `npm run check` for JavaScript syntax and `npm run test:camera` for model budgets, LCD projection, controls, depth hit-testing and fallback behavior. Run the build first after a clean install.
+
+Run `npm run test:agents` for the HTTP, metadata and discovery checks. The suite starts an isolated local Worker. To check a deployment, run `npm run test:agents -- https://rogermckz.com` and repeat for https://rogermckz.dev.
+
+## Public pages and agents
+
+Cloudflare sends the homepage and asset misses to `worker.js`. Browsers and wildcard requests get the camera. Requests that prefer `text/markdown` get the contents of `site/index.md` at the same URL, or a Markdown 404 for a missing page. Both homepage representations vary on `Accept`. Other files keep Cloudflare’s static routing and cache policy.
+
+Keep the homepage, `site/index.md` and `site/llms.txt` in sync when projects or contact information change. The guide links to the full Markdown résumé and project list. The standalone `/about`, `/contact` and `/privacy` pages share the existing Shorts Studio stylesheet. The Organization in the homepage JSON-LD is Roger’s employer. Its [public contact details](https://theagency.jou.ufl.edu/about-us) belong to The Agency at UF. Roger’s own email is on the Person.
+
+Use https://rogermckz.com as the canonical host on both domains. Add each indexable HTML page to `site/sitemap.xml` and change its `lastmod` date when its content changes. Camera views such as `#projects` are part of the homepage.
 
 ## Publish
 

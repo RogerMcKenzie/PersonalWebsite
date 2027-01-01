@@ -42,6 +42,7 @@ next-env.d.ts
 # Generated runtime assets and Cloudflare local state
 site/vendor/
 .wrangler/
+graphify-out/
 
 # Blender render scripts
 __pycache__/

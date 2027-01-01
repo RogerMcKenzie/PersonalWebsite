@@ -1,5 +1,5 @@
 import { sections, sectionIds, sectionAliases, normaliseSection, browsingLabel } from './sections.js?v=content-names-20261117-1';
-import { activeCard, memoryCards, insertMemoryCard, contentTabs, contentItems, selectedContentIndex, contactIconsHTML, photos, videos, lists, menuPreviews, slideshowView, indexCaption, viewHTML } from './portfolio-views.js?v=project-tours-3';
+import { activeCard, memoryCards, insertMemoryCard, contentTabs, contentItems, selectedContentIndex, contactIconsHTML, photos, videos, lists, menuPreviews, slideshowView, indexCaption, viewHTML } from './portfolio-views.js?v=portfolio-20270101';
 import { createCardSwap } from './sd-card-swap.js?v=rooms-18';
 import { createPhotoZoom } from './photo-zoom.js?v=4';
 import { createMobilePhotoViewer } from './mobile-photo-viewer.js?v=photo-playback-1';
@@ -7,6 +7,7 @@ import { watchTours } from './project-tours.js?v=1';
 import { createPageMotion } from './page-motion.js?v=project-playback-1';
 
 const views=sectionIds;
+const homeTitle=document.title;
 // Keep the static fallback useful without JavaScript; hydrate live labels from one registry.
 document.querySelectorAll('[data-view]').forEach(button=>{
  const label=button.querySelector('.control-label')||button;
@@ -174,7 +175,7 @@ function applyView(view,{focus=false,hash=true,instant=false}={}){
  updateBrowseLabels();
  const route=view==='photos'?`content/${photoTab}`:view==='projects'?projectRoute():view;
  if(hash&&location.hash!==`#${route}`)history.pushState(photoHistory(),'',`#${route}`);
- document.title=`Roger McKenzie | ${view==='home'?'Software, photography & content':sections[view]}`;
+ document.title=view==='home'?homeTitle:`Roger McKenzie | ${sections[view]}`;
  if(view==='projects'){updateProjectLink();watchProject();}
  if(focus)display.focus({preventScroll:true});
  if(changed&&!cameraDesktop.matches&&!wheelDrag?.turning)window.scrollTo({top:0,behavior:'instant'});

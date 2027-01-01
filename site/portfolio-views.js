@@ -134,7 +134,7 @@ const menuPreviews={
 
 function homeView(){
  return `<div class="lcd-live" data-image-loading><img class="lcd-feed" src="assets/profile.jpg" srcset="assets/profile-1080.webp 1080w, assets/profile.jpg 1512w" sizes="(max-width:1000px) 360px, 100vw" alt="Roger McKenzie" width="1512" height="1375" fetchpriority="high"><span class="lcd-status lcd-shadow" aria-hidden="true"><span class="lcd-rec"></span><span class="lcd-batt"><b></b></span></span><div class="lcd-focus" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-  <div class="lcd-who lcd-shadow"><h1>Roger McKenzie</h1><p>Software developer and content creator</p></div></div>`;
+  <div class="lcd-who lcd-shadow"><h1>Roger McKenzie</h1><p>Software engineering, TypeScript&nbsp;&amp;&nbsp;photography</p></div></div>`;
 }
 
 function tourSource(item,size){
@@ -250,7 +250,7 @@ function resumeView(){
 function contactView(){
  return `<section class="lcd-contact">
   <h1>Get in touch</h1>
-  <p>Email me about internships, software or photography.</p>
+  <p>Email me about <a href="/contact">internships, software or photography</a>.</p>
   <div class="contact-email">
    <a class="lcd-cta" href="mailto:${EMAIL}">${ICON.mail}${EMAIL}</a>
    <button type="button" data-copy-email="${EMAIL}" aria-label="Copy email address" title="Copy email address">${ICON.copy}${ICON.check}</button>

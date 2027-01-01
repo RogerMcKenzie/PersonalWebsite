@@ -101,6 +101,7 @@ html:not(.js) .camera-v2 .lcd-nav { display:none; }
 }
 .camera-v2 .lcd-contact h1 { font-size:40px; font-stretch:95%; }
 .camera-v2 .lcd-contact p { margin-top:8px; font-size:18px; color:var(--lcd-soft); text-wrap:balance; }
+.camera-v2 .lcd-contact p a { color:inherit; text-underline-offset:.2em; }
 .contact-email { display:flex; align-items:center; margin-top:32px; gap:12px; width:min(100%,320px); }
 .camera-v2 .contact-email .lcd-cta { margin:0; min-width:0; flex:1; }
 .camera-v2 .contact-email button { display:grid; place-items:center; width:var(--hit); min-height:var(--hit); flex:none; }
